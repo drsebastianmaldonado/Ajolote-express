@@ -1,0 +1,31 @@
+# Ajolote Exprés
+
+Juego 3D de correr sin fin. Un ajolote cartero corre sobre el agua de los canales, esquiva barcos, junta flores y se enfrenta a dos jefes: Doña Zancuda, la garza, y Don Bigotes, la carpa gigante.
+
+Funciona en el navegador, en computadora y en celular (parado). No hay que instalar nada.
+
+## Cómo se juega
+
+| Acción | Teclado | Celular |
+|---|---|---|
+| Cambiar de carril | ← → | Deslizar a los lados |
+| Saltar | ↑ | Deslizar hacia arriba |
+| Agacharse | ↓ | Deslizar hacia abajo |
+| Subir a la tabla | B | Doble toque |
+| Pausa | P | Botón de arriba a la derecha |
+
+## Qué tiene
+
+- Siete mundos que se abren construyendo el pueblo, cada uno con su música y su mecánica especial
+- Dos batallas contra jefes, una de ellas bajo el agua
+- Desafío diario, eventos sorpresa, misiones y logros
+- Mundos de temporada: Villa Navidad en diciembre y Feria de Año Nuevo en enero
+- Ajolotes y tablas para coleccionar
+
+El avance se guarda en el navegador de cada persona.
+
+## Cómo está hecho
+
+HTML, CSS y JavaScript, sin pasos de compilación. Los gráficos se generan por código con [Three.js](https://threejs.org) r128 y el sonido se sintetiza con Web Audio.
+
+Para probarlo en tu computadora, sirve la carpeta con cualquier servidor local y abre `index.html`.

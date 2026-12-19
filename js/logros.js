@@ -1,0 +1,69 @@
+'use strict';
+/* Logros: medallas de bronce, plata y oro, y hazañas únicas. Se cobran solos.
+   save.logros guarda el nivel ganado de cada uno y save.tot los totales de todas las carreras. */
+const tot = k => (save.tot[k] || 0) + (Logros.live ? stats[k] || 0 : 0);
+const LOGROS = [
+  { id: 'dist', name: 'Cartero incansable', text: n => `Recorre ${fmt(n)} metros en total`, lv: [5000, 25000, 100000], val: () => tot('dist') },
+  { id: 'record', name: 'Leyenda del canal', text: n => `Consigue ${fmt(n)} puntos en una carrera`, lv: [5000, 25000, 100000], val: () => Math.max(save.best, Logros.live ? G.score : 0) },
+  { id: 'flores', name: 'Ramo enorme', text: n => `Junta ${fmt(n)} flores corriendo`, lv: [500, 5000, 25000], val: () => tot('coins') },
+  { id: 'saltos', name: 'Patas de resorte', text: n => `Salta ${fmt(n)} veces`, lv: [100, 1000, 5000], val: () => tot('jumps') },
+  { id: 'agachadas', name: 'Panza al agua', text: n => `Deslízate ${fmt(n)} veces`, lv: [50, 500, 2500], val: () => tot('slides') },
+  { id: 'poderes', name: 'Bien equipado', text: n => `Usa ${fmt(n)} potenciadores`, lv: [10, 75, 300], val: () => tot('powers') },
+  { id: 'carreras', name: 'Otra vuelta más', text: n => `Juega ${fmt(n)} carreras`, lv: [10, 50, 200], val: () => save.runs },
+  { id: 'jefes', name: 'Domador de jefes', text: n => n === 1 ? 'Gana una pelea contra un jefe' : `Gana ${n} peleas contra jefes`, lv: [1, 10, 40], val: () => tot('bosses') },
+  { id: 'pueblo', name: 'Arquitecto', text: n => n === 1 ? 'Termina una construcción del pueblo' : `Termina ${n} construcciones del pueblo`, lv: [1, 3, 7], val: () => Town.finished() },
+  { id: 'amigos', name: 'Gran familia', text: n => `Ten ${n} ajolotes`, lv: [3, 6, 10], val: () => save.skins.length },
+  { id: 'retos', name: 'Puntual como el correo', text: n => n === 1 ? 'Completa un desafío diario' : `Completa ${n} desafíos diarios`, lv: [1, 7, 30], val: () => save.tot.retos || 0 },
+  // hazañas
+  { id: 'garza', name: 'Plumas al viento', text: () => 'Véncele a Doña Zancuda', lv: [1], val: () => tot('garza') },
+  { id: 'carpa', name: 'Pez fuera del agua', text: () => 'Véncele a Don Bigotes', lv: [1], val: () => tot('carpa') },
+  { id: 'impecable', name: 'Intocable', text: () => 'Gana una pelea sin que te toquen', lv: [1], pay: 500, val: () => tot('limpia') },
+  { id: 'porpoco', name: 'Por un pelito', text: n => `Logra ${n} esquives justos en una pelea`, lv: [4], val: () => Logros.near },
+  { id: 'racha', name: 'Paso de bailarín', text: n => `Llega a una racha de ${n} obstáculos`, lv: [25], val: () => Logros.live ? stats.combo || 0 : 0 },
+  { id: 'lejos', name: 'Hasta el horizonte', text: n => `Recorre ${fmt(n)} metros en una sola carrera`, lv: [3000], val: () => Math.max(save.bestDist, Logros.live ? stats.dist : 0) },
+  { id: 'dieta', name: 'Alergia a las flores', text: n => `Corre ${n} metros sin tocar una flor`, lv: [350], val: () => Logros.live && !stats.coins ? stats.dist : 0 },
+  { id: 'trucos', name: 'Rey de la nieve', text: n => `Haz ${n} trucos en una bajada de snowboard`, lv: [6], val: () => Mech.tricks || 0 },
+  { id: 'colibri', name: 'Dedos de oro', text: () => 'Atrapa al colibrí dorado', lv: [1], val: () => save.birds || 0 },
+  { id: 'rayo', name: 'Más rápido que el rayo', text: () => 'Gánale la carrera a Rayo', lv: [1], val: () => tot('rayo') },
+  { id: 'patos', name: 'Cuidado con los patos', text: () => 'Sobrevive a una estampida', lv: [1], val: () => tot('patos') },
+  { id: 'album', name: 'Viajero', text: n => `Consigue las ${n} postales del álbum`, lv: [7], pay: 400, val: () => save.cards.filter(z => z < XMAS).length },
+  { id: 'navidad', name: 'Espíritu navideño', text: () => 'Cruza el portal a Villa Navidad (en diciembre)', lv: [1], val: () => tot('villa') },
+  { id: 'feria', name: 'Año nuevo, canal nuevo', text: () => 'Cruza el portal a la Feria de Año Nuevo (en enero)', lv: [1], val: () => tot('feria') }
+];
+const MEDAL = ['bronce', 'plata', 'oro'];
+const Logros = {
+  live: false, near: 0, clean: true, tick: 0, news: [], queue: [], busy: 0,
+  pay(l, i) { return l.pay || (l.lv.length > 1 ? [50, 150, 400][i] : 200); },
+  medal(l, n) { return n <= 0 ? 'nada' : l.lv.length > 1 ? MEDAL[n - 1] : 'oro'; },
+  count() { return LOGROS.reduce((a, l) => a + Math.min(l.lv.length, save.logros[l.id] || 0), 0); },
+  all: LOGROS.reduce((a, l) => a + l.lv.length, 0),
+  init() { if (!save.tot.dist && save.runs > 0) save.tot.dist = save.bestDist; this.check(); }, // quien ya jugaba conserva lo que se puede saber
+  start() { this.live = true; this.near = 0; this.news = []; },
+  /* al terminar la carrera, sus números pasan a los totales una sola vez */
+  finish() { this.check(); if (this.live) { this.live = false; for (const k of ['dist', 'coins', 'jumps', 'slides', 'powers', 'bosses', 'garza', 'carpa', 'limpia', 'rayo', 'patos', 'villa', 'feria']) save.tot[k] = Math.floor((save.tot[k] || 0) + (stats[k] || 0)); } const e = $('r-logros'); e.hidden = !this.news.length; e.textContent = this.news.length ? (this.news.length > 1 ? 'Logros nuevos: ' : 'Logro nuevo: ') + this.news.join(', ') : ''; },
+  check() {
+    let won = 0, got = 0;
+    for (const l of LOGROS) { let n = save.logros[l.id] || 0; const v = l.val(); while (n < l.lv.length && v >= l.lv[n]) { const p = this.pay(l, n); n++; save.logros[l.id] = n; save.coins += p; got += p; won++; this.news.push(l.name); this.queue.push([l.name, l.text(l.lv[n - 1]), p, this.medal(l, n)]); } }
+    if (!won) return; save.logroNuevo = true; store(); if (this.queue.length > 3) { const p = this.queue.reduce((a, q) => a + q[2], 0); this.queue = [[`${this.queue.length} logros nuevos`, 'Míralos en el menú, en Logros', p, 'oro']]; }
+    if (document.body.dataset.view === 'menu') show('menu');
+  },
+  frame(dt) {
+    if ((this.tick -= dt) <= 0) { this.tick = .5; this.check(); }
+    if (this.busy > 0) { if ((this.busy -= dt) <= 0) $('medalla').classList.remove('va'); return; }
+    if (!this.queue.length || Boss.on || this.live && G.state !== 'play') return; // en plena pelea espera, para no tapar nada
+    const [name, text, p, m] = this.queue.shift(), e = $('medalla'); e.innerHTML = `<svg class="${m}" aria-hidden="true"><use href="#i-medalla"/></svg><div><b>${name}</b><span>${text}</span></div><em>${icon('flor')}${p}</em>`; replay(e, 'va'); this.busy = 3.2; Sound.play('mission');
+  },
+  draw() {
+    this.queue = []; this.busy = 0; $('medalla').classList.remove('va'); // aquí ya se ven todos
+    const n = this.count(); $('l-num').textContent = `${n} de ${this.all} medallas`; $('l-barra').style.transform = `scaleX(${n / this.all})`; save.logroNuevo = false; store();
+    $('l-list').innerHTML = LOGROS.map(l => { const has = Math.min(l.lv.length, save.logros[l.id] || 0), full = has >= l.lv.length, goal = l.lv[Math.min(has, l.lv.length - 1)], v = full ? goal : Math.min(goal, Math.floor(l.val())); return `<li class="${full ? 'ok' : ''}"><svg class="${this.medal(l, has)}" aria-hidden="true"><use href="#i-medalla"/></svg><div><b>${l.name}</b><small>${l.text(goal)}</small>${full ? '' : `<i><u style="transform:scaleX(${(v / goal).toFixed(3)})"></u></i>`}</div><span>${full ? 'Completo' : `${icon('flor')}${this.pay(l, has)}${goal > 1 ? `<small>${fmt(v)}/${fmt(goal)}</small>` : ''}`}</span></li>`; }).join('');
+  }
+};
+
+/* ---------- Lo que hay que mirar en el resto del juego ---------- */
+{ const { start, defeat, close } = Boss;
+  Boss.start = function () { Logros.clean = true; Logros.near = 0; start.call(this); };
+  Boss.defeat = function () { const k = this.kind; defeat.call(this); stats[k] = (stats[k] || 0) + 1; if (Logros.clean) stats.limpia = (stats.limpia || 0) + 1; };
+  Boss.close = function () { Logros.near++; close.call(this); }; }
+{ const end = Events.end; Events.end = function () { const id = this.id, over = this.left <= 0; if (over && (id === 'patos' || id === 'rival' && this.mine > this.theirs)) { const k = id === 'rival' ? 'rayo' : id; stats[k] = (stats[k] || 0) + 1; } end.call(this); }; }
+{ const enter = Xmas.enter; Xmas.enter = function () { const k = this.S().id === 'feria' ? 'feria' : 'villa'; stats[k] = (stats[k] || 0) + 1; enter.call(this); }; }
