@@ -10,13 +10,13 @@ const Menu = {
   party: 0, sayT: 1.2, i: 0, x: 0,
   /* lo que dice el ajolote: primero lo que conviene saber, después saludos */
   lines() {
-    const a = [], n = save.boxes.length; if (n) a.push(n === 1 ? '¡Tienes una caja sin abrir!' : `¡Tienes ${n} cajas sin abrir!`); if (Chest.ready()) a.push('¡Hay un cofre esperándote!'); if (!Daily.done()) a.push('¡Hoy hay desafío nuevo!'); if (Town.canBuy()) a.push('¡Ya puedes construir en el pueblo!'); if (save.fuel >= TANK) a.push('¡El cohete está listo para despegar!');
+    const a = [], n = save.boxes.length; if (n) a.push(n === 1 ? '¡Tienes una caja sin abrir!' : `¡Tienes ${n} cajas sin abrir!`); if (Wheel.ready()) a.push('¡Tienes un giro gratis en la ruleta!'); if (Chest.ready()) a.push('¡Hay un cofre esperándote!'); if (!Daily.done()) a.push('¡Hoy hay desafío nuevo!'); if (Town.canBuy()) a.push('¡Ya puedes construir en el pueblo!'); if (save.fuel >= TANK) a.push('¡El cohete está listo para despegar!');
     return [...a, '¿Salimos a repartir?', 'Tócame, que sé bailar', save.best ? `Tu récord es ${fmt(save.best)}. ¡A superarlo!` : '¡Vamos por tu primer récord!', '¿Echamos una carrera?'];
   },
   draw() {
     const set = (id, n) => { const e = $(id), on = !!n; e.classList.toggle('aviso', on); const p = e.querySelector('.punto'); if (p) { p.hidden = !on; p.textContent = n === true ? '!' : n; } };
     $('m-best').textContent = fmt(save.best); $('m-coins').textContent = fmt(save.coins); $('m-letters').textContent = save.letters; $('m-mult').textContent = 'x' + baseMult(); $('b-cajas').hidden = !save.boxes.length;
-    set('b-cajas', save.boxes.length); set('b-pueblo', Town.canBuy()); set('b-cofre', Chest.ready()); set('b-desafio', !Daily.done()); set('b-logros', !!save.logroNuevo); const s = Xmas.season(); $('b-temporada').hidden = !s; if (s) { $('b-temporada').querySelector('b').textContent = s.tab; $('b-temporada').querySelector('use').setAttribute('href', '#i-' + s.icon); $('b-temporada').style.setProperty('--c', s.color); }
+    set('b-cajas', save.boxes.length); set('b-pueblo', Town.canBuy()); set('b-cofre', Chest.ready()); set('b-ruleta', Wheel.ready()); set('b-desafio', !Daily.done()); set('b-logros', !!save.logroNuevo); const s = Xmas.season(); $('b-temporada').hidden = !s; if (s) { $('b-temporada').querySelector('b').textContent = s.tab; $('b-temporada').querySelector('use').setAttribute('href', '#i-' + s.icon); $('b-temporada').style.setProperty('--c', s.color); }
     const own = this.own(); $('m-nombre').textContent = skinOf(save.skin).name; document.querySelectorAll('.quien [data-do]').forEach(b => { b.style.visibility = own.length > 1 ? '' : 'hidden'; }); const w = save.world >= 0 ? ZONES[save.world].name : 'Al azar'; $('m-mundo').querySelector('b').textContent = w; $('m-mundo').querySelector('i').style.background = save.world >= 0 ? worldPic(save.world) : 'conic-gradient(#ff5d8f,#ffc42e,#35cfc0,#1c8fd0,#7c3fa0,#ff5d8f)';
   },
   own() { return SKINS.filter(s => save.skins.includes(s.id)); },
@@ -48,5 +48,5 @@ const Shop = {
 };
 
 /* ---------- Cada ventana con botón de cerrar y color propio ---------- */
-for (const id of ['misiones', 'ayuda', 'cofre', 'album', 'logros', 'desafio', 'carrera', 'amigos', 'sala', 'shop', 'pueblo']) { const b = document.createElement('button'); b.className = 'cerrar'; b.dataset.do = id === 'sala' ? 'salasale' : id === 'amigos' ? 'race' : 'back'; b.setAttribute('aria-label', 'Cerrar'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>'; document.querySelector(`#${id} .card`).prepend(b); }
+for (const id of ['misiones', 'ayuda', 'cofre', 'album', 'logros', 'desafio', 'carrera', 'amigos', 'sala', 'ruleta', 'rangos', 'shop', 'pueblo']) { const b = document.createElement('button'); b.className = 'cerrar'; b.dataset.do = id === 'sala' ? 'salasale' : id === 'amigos' || id === 'rangos' ? 'race' : 'back'; b.setAttribute('aria-label', 'Cerrar'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>'; document.querySelector(`#${id} .card`).prepend(b); }
 { let d = null; canvas.addEventListener('pointerdown', e => { d = [e.clientX, e.clientY]; }); canvas.addEventListener('pointerup', e => { if (d && Math.hypot(e.clientX - d[0], e.clientY - d[1]) < 14) Menu.tap(); d = null; }); }

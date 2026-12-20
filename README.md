@@ -25,6 +25,8 @@ Funciona en el navegador, en computadora y en celular (parado). No hay que insta
 - Viaje a la Luna: junta combustible, súbete al cohete y cruza el espacio con poca gravedad, agujeros negros y constelaciones
 - Cajas sorpresa con flores y cartas, y una pausa con burbujas, chistes y modo foto
 - Carrera contrarreloj online contra otras personas, con salas para amigos; si no hay gente, contra bots
+- Competitivo con copas y siete rangos, y objetos para tirar a los rivales
+- Carrito de mina en la cueva, eclipses y ruleta diaria
 - Ajolotes y tablas para coleccionar
 
 El avance se guarda en el navegador de cada persona.

@@ -4,7 +4,7 @@
    Solo viaja: un apodo armado con palabras del juego (nunca texto libre), el ajolote elegido y la posición
    en la pista. Si no hay gente o no hay conexión, se corre contra bots.
    Todo lo que llega de afuera se revisa (num, quien) antes de usarlo. */
-const NET = 2; // subir este número si cambia la forma de armar la pista o los mensajes: así no se mezclan versiones
+const NET = 3; // subir este número si cambia la forma de armar la pista o los mensajes: así no se mezclan versiones
 // usuario y clave son los públicos que cada servidor anuncia; shiftr usa la puerta 443, la de cualquier página web
 const BROKERS = [['wss://broker.emqx.io:8084/mqtt'], ['wss://broker.hivemq.com:8884/mqtt'], ['wss://test.mosquitto.org:8091/mqtt', 'rw', 'readwrite'], ['wss://public.cloud.shiftr.io/mqtt', 'public', 'public']];
 const JUEGO = 'https://drsebastianmaldonado.github.io/Ajolote-express/';
@@ -49,8 +49,8 @@ const Online = {
   reroll() { save.nick = null; this.nick(); this.card(); Sound.play('lane'); },
   card() { $('o-cara').innerHTML = fig('s:' + save.skin, skinOf(save.skin).skin); $('o-nombre').textContent = nickText(this.nick()); },
   /* revisa a una persona que llega en un mensaje; devuelve algo seguro o null */
-  quien(p) { if (!p || typeof p !== 'object') return null; const n = p.n, ok = Array.isArray(n) && Number.isInteger(n[0]) && NICK_A[n[0]] && Number.isInteger(n[1]) && NICK_B[n[1]] && Number.isInteger(n[2]) && n[2] > 0 && n[2] < 100; if (!ok || typeof p.i !== 'string' || !/^[a-z0-9]{6,14}$/.test(p.i)) return null; return { i: p.i, n: [n[0], n[1], n[2]], s: SKINS.some(k => k.id === p.s) ? p.s : 'lotl', h: p.h === 1, b: p.b === 1, c: Number.isInteger(p.c) ? p.c & 15 : 15 }; },
-  me() { return { i: this.id, n: this.nick(), s: save.skin, h: this.host ? 1 : 0, c: this.mask() }; },
+  quien(p) { if (!p || typeof p !== 'object') return null; const n = p.n, ok = Array.isArray(n) && Number.isInteger(n[0]) && NICK_A[n[0]] && Number.isInteger(n[1]) && NICK_B[n[1]] && Number.isInteger(n[2]) && n[2] > 0 && n[2] < 100; if (!ok || typeof p.i !== 'string' || !/^[a-z0-9]{6,14}$/.test(p.i)) return null; return { i: p.i, n: [n[0], n[1], n[2]], s: SKINS.some(k => k.id === p.s) ? p.s : 'lotl', h: p.h === 1, b: p.b === 1, c: Number.isInteger(p.c) ? p.c & 15 : 15, r: Number.isInteger(p.r) ? clamp(p.r, 0, RANKS.length - 1) : 0 }; },
+  me() { return { i: this.id, n: this.nick(), s: save.skin, h: this.host ? 1 : 0, c: this.mask(), r: Rank.of(Rank.cups()) }; },
 
   /* ---- enlaces: uno por servidor; cada uno se reconecta solo mientras haga falta ---- */
   alive() { return ['conecta', 'busca', 'falla', 'corre'].includes(this.state); },
@@ -78,7 +78,7 @@ const Online = {
     } this.paint();
   },
   launch(all) {
-    const four = all.slice(0, 4), p = four.map(q => ({ i: q.i, n: q.n, s: q.s })); let c = four.reduce((a, q) => a & q.c, 15), two = 0, k = 0; for (let i = 0; i < 4 && k < 2; i++) if (c & 1 << i) { two |= 1 << i; k++; } /* la carrera viaja por dos servidores que todos tengan */ if (!p.some(q => q.i === this.id)) return; while (p.length < 4) p.push({ b: 1, i: 'bot' + Math.random().toString(36).slice(2, 8).padEnd(6, '0'), n: [Math.random() * 16 | 0, Math.random() * 16 | 0, 1 + (Math.random() * 99 | 0)], s: pick(SKINS.filter(k => !k.canes)).id });
+    const four = all.slice(0, 4), p = four.map(q => ({ i: q.i, n: q.n, s: q.s, r: q.r })); let c = four.reduce((a, q) => a & q.c, 15), two = 0, k = 0; for (let i = 0; i < 4 && k < 2; i++) if (c & 1 << i) { two |= 1 << i; k++; } /* la carrera viaja por dos servidores que todos tengan */ if (!p.some(q => q.i === this.id)) return; while (p.length < 4) p.push({ b: 1, i: 'bot' + Math.random().toString(36).slice(2, 8).padEnd(6, '0'), r: clamp(Rank.of(Rank.cups()) + pick([-1, 0, 0, 1]), 0, 6), n: [Math.random() * 16 | 0, Math.random() * 16 | 0, 1 + (Math.random() * 99 | 0)], s: pick(SKINS.filter(k => !k.canes)).id });
     const m = { k: 'g', i: this.id, r: Math.random().toString(36).slice(2, 12).padEnd(8, '0'), z: Math.random().toString(36).slice(2, 10).padEnd(6, '0'), p, c: two || 15 }; for (let j = 0; j < 2; j++) this.pub(this.lobby(), m); this.begin(m);
   },
   start() { const all = this.people(); if (this.state === 'busca' && this.host && all.length > 1) this.launch([this.me(), ...all.filter(p => p.i !== this.id)]); },
@@ -86,19 +86,22 @@ const Online = {
     if (!m || typeof m !== 'object') return;
     if (this.state === 'busca') { if (m.k === 'h') { const p = this.quien(m); if (p && p.i !== this.id && this.seen.size < 40) this.seen.set(p.i, { ...p, t: performance.now() }); } else if (m.k === 'b') this.seen.delete(m.i); else if (m.k === 'g') this.begin(m); return; }
     if (this.state !== 'corre' || t !== this.topic('r/' + this.room)) return;
-    if (m.k === 's' && Array.isArray(m.a)) { for (const a of m.a.slice(0, 4)) { const b = Array.isArray(a) && Race.bots.find(q => q.slot === a[0]); if (b instanceof Remote && (b.id === m.i || b.bot && m.i === this.slots[this.boss].i)) b.get(a, m.q); } } else if (m.k === 'x') { const b = Race.bots.find(q => q.id === m.i); if (b instanceof Remote && !b.done) b.gone = true; }
+    if (m.k === 's' && Array.isArray(m.a)) { for (const a of m.a.slice(0, 4)) { const b = Array.isArray(a) && Race.bots.find(q => q.slot === a[0]); if (b instanceof Remote && (b.id === m.i || b.bot && m.i === this.slots[this.boss].i)) b.get(a, m.q); } } else if (m.k === 'o' && GEARS.includes(m.o)) { // alguien tiró un objeto
+      const at = s => s === this.slot ? null : Race.bots.find(q => q.slot === s), from = at(m.f), to = m.o === 'cascara' ? null : at(m.t), l = num(m.l, -1, 1), d = num(m.d, -10, Race.LEN); if (!from || to === undefined || l === null || d === null || !(from.id === m.i || from.bot && m.i === this.slots[this.boss].i)) return; const id = m.i + m.q; if (this.gearSeen.has(id)) return; this.gearSeen.add(id); if (m.o === 'cascara') Gear.peel(Math.round(l), d, from); else Gear.fire(m.o, from, to, false);
+    } else if (m.k === 'x') { const b = Race.bots.find(q => q.id === m.i); if (b instanceof Remote && !b.done) b.gone = true; }
   },
   /* todos reciben la misma lista, la misma semilla de pista y largan juntos */
   begin(m) {
     if (this.state !== 'busca' || typeof m.r !== 'string' || !/^[a-z0-9]{6,14}$/.test(m.r) || typeof m.z !== 'string' || !/^[a-z0-9]{4,14}$/.test(m.z) || !Array.isArray(m.p) || m.p.length !== 4) return; const p = m.p.map(q => this.quien(q)), me = p.findIndex(q => q && q.i === this.id), boss = p.findIndex(q => q && q.i === m.i); if (p.includes(null) || me < 0 || boss < 0 || p[boss].b || new Set(p.map(q => q.i)).size < 4) return;
-    clearInterval(this.timer); Object.assign(this, { state: 'corre', room: m.r, slots: p, slot: me, boss, go: performance.now() + 6800, use: Number.isInteger(m.c) && m.c & 15 || 15 }); for (const l of this.links) if (l && l.up) l.sub(this.topic('r/' + m.r)); this.paint(); Sound.play('mission'); const r = m.r; setTimeout(() => { if (this.room !== r || this.state !== 'corre') return; Race.play({ seed: m.z, online: true }); this.timer = setInterval(() => this.tell(), 125); }, 2300);
+    clearInterval(this.timer); Object.assign(this, { state: 'corre', gearSeen: new Set(), gq: 0, room: m.r, slots: p, slot: me, boss, go: performance.now() + 6800, use: Number.isInteger(m.c) && m.c & 15 || 15 }); for (const l of this.links) if (l && l.up) l.sub(this.topic('r/' + m.r)); this.paint(); Sound.play('mission'); const r = m.r; setTimeout(() => { if (this.room !== r || this.state !== 'corre') return; Race.play({ seed: m.z, online: true, ranked: !this.code }); this.timer = setInterval(() => this.tell(), 125); }, 2300);
   },
-  alone() { clearInterval(this.timer); this.drop(); this.state = 'solo'; this.paint(); const mark = this.id; setTimeout(() => { if (this.state === 'solo' && this.id === mark) { this.state = ''; Race.play(); } }, 2200); },
+  alone() { clearInterval(this.timer); this.drop(); this.state = 'solo'; this.paint(); const mark = this.id; setTimeout(() => { if (this.state === 'solo' && this.id === mark) { this.state = ''; Race.play({ ranked: true }); } }, 2200); },
   /* cuenta a los demás dónde estoy; quien armó la sala también informa de los bots */
   tell() {
     if (this.state !== 'corre' || !Race.active) return; this.check(); const r2 = v => Math.round(v * 100) / 100, a = [[this.slot, r2(G.dist), r2(P.x), r2(P.y), r2(G.state === 'play' && Race.hold <= 0 ? G.speed : 0), (P.slide > 0 ? 1 : 0) | (P.ground ? 0 : 2) | (Race.boost > 0 ? 4 : 0), r2(Race.over ? Race.t : 0)]];
     if (this.slot === this.boss) for (const b of Race.bots) if (b.bot && !(b instanceof Remote)) a.push([b.slot, r2(b.d), r2(b.x), r2(b.y), r2(b.done ? 0 : b.v || 0), (b.slide > 0 ? 1 : 0) | (b.ground ? 0 : 2) | (b.boost > 0 ? 4 : 0), r2(b.done || 0)]); this.pub(this.topic('r/' + this.room), { k: 's', i: this.id, q: ++this.q, a }, this.use);
   },
+  gear(o, from, to, l, d) { if (this.state !== 'corre') return; this.pub(this.topic('r/' + this.room), { k: 'o', i: this.id, q: ++this.gq, o, f: from ? from.slot : this.slot, t: to ? to.slot : o === 'cascara' ? -1 : this.slot, l, d: Math.round(d * 100) / 100 }, this.use); },
   /* la parrilla de rivales para Race.prep */
   grid() { const lane = [-1, 0, 1, 0]; return this.slots.map((p, j) => ({ p, j })).filter(q => q.j !== this.slot).map((q, i) => { const local = q.p.b && this.slot === this.boss, sk = skinOf(q.p.s), name = nickText(q.p.n), b = local ? new Racer(sk, name, i) : new Remote(sk, name, i, q.p.i); b.slot = q.j; b.bot = q.p.b; b.lane = lane[q.j]; b.x = b.lane * LANE; b.d = q.j === 3 ? -2.6 : 0; return b; }); },
   drop() { const a = this.links; this.links = []; setTimeout(() => a.forEach(l => l && l.close()), 250); },
@@ -108,10 +111,10 @@ const Online = {
   paint() {
     if (document.body.dataset.view !== 'sala') return; const s = this.state, all = s === 'corre' ? this.slots : s === 'busca' ? this.people() : [this.me()], n = all.length, secs = Math.max(0, Math.ceil((14000 - performance.now() + this.t0) / 1000)), frd = !!this.code;
     $('o-titulo').textContent = s === 'corre' ? '¡Rivales listos!' : frd ? 'Sala de amigos' : 'Buscando rivales'; $('o-estado').textContent = { conecta: 'Conectando…', busca: frd ? this.host ? n > 1 ? 'Cuando estén todos, toca Empezar' : 'Pásales este código a tus amigos' : n > 1 ? 'Esperando a que empiece quien creó la sala' : performance.now() - this.t0 > 9000 ? 'Todavía no veo esa sala. Revisa el código y que tu amigo tenga el juego abierto en la sala' : 'Buscando esa sala…' : n > 1 ? '¡Encontramos gente! Esperando a más…' : `Buscando gente… ${secs}`, corre: 'La carrera empieza enseguida', solo: 'No había más gente ahora, así que corres contra bots', falla: 'No logro conectarme. Sigo intentando; prueba con otro wifi o con datos, o corre contra bots' }[s] || '';
-    const li = p => p ? `<li class="${p.i === this.id ? 'yo' : ''}">${fig('s:' + p.s, skinOf(p.s).skin)}<b>${p.i === this.id ? 'Tú' : nickText(p.n)}</b>${p.b ? '<small>Bot</small>' : ''}</li>` : `<li class="vacio"><i class="fig"></i><b>${s === 'falla' || s === 'solo' ? 'Bot' : 'Esperando'}</b></li>`, html = [0, 1, 2, 3].map(i => li(all[i])).join(''); if (html !== this.html) { this.html = html; $('o-lista').innerHTML = html; }
+    const li = p => p ? `<li class="${p.i === this.id ? 'yo' : ''}">${fig('s:' + p.s, skinOf(p.s).skin)}<b>${p.i === this.id ? 'Tú' : nickText(p.n)}</b>${Rank.badge(p.r || 0, 'mini')}${p.b ? '<small>Bot</small>' : ''}</li>` : `<li class="vacio"><i class="fig"></i><b>${s === 'falla' || s === 'solo' ? 'Bot' : 'Esperando'}</b></li>`, html = [0, 1, 2, 3].map(i => li(all[i])).join(''); if (html !== this.html) { this.html = html; $('o-lista').innerHTML = html; }
     $('o-codigo').hidden = !frd || s === 'corre'; $('o-codigo').querySelector('b').textContent = this.code; const b = $('o-empezar'); b.hidden = !(s === 'falla' || frd && this.host && s === 'busca'); b.disabled = s === 'busca' && n < 2; b.textContent = s === 'falla' ? 'Correr contra bots' : 'Empezar'; $('o-rueda').hidden = !['conecta', 'busca', 'falla'].includes(s); $('o-compartir').hidden = !(frd && this.host && s === 'busca');
   },
-  press() { if (this.state === 'falla') { this.leave(); Race.play(); } else this.start(); },
+  press() { if (this.state === 'falla') { const r = !this.code; this.leave(); Race.play({ ranked: r }); } else this.start(); },
   join() { const e = $('o-entrada'), c = e.value.replace(/\D/g, ''); if (c.length !== 4) { $('o-error').textContent = 'El código tiene 4 números'; Sound.play('no'); return; } $('o-error').textContent = ''; e.value = ''; this.find(c, false); },
   create() { this.find(String(1000 + (Math.random() * 9000 | 0)), true); },
   /* manda el link con el código adentro: quien lo abre entra directo a la sala */

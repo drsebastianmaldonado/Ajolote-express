@@ -23,7 +23,7 @@ const U = {
   uShal: { value: new T.Color() },
   uFoam: { value: new T.Color() },
   uHor: { value: new T.Color() },
-  uCave: { value: 0 }, uLava: { value: 0 }, uErupt: { value: 0 }, uSand: { value: 0 }, uNeon: { value: 0 }, uSpace: { value: 0 }, // cuánto pesan la luz de la cueva y la del volcán
+  uCave: { value: 0 }, uLava: { value: 0 }, uErupt: { value: 0 }, uSand: { value: 0 }, uNeon: { value: 0 }, uSpace: { value: 0 }, uEcl: { value: new T.Vector3() }, // cuánto pesan la luz de la cueva y la del volcán
   uSea: { value: 0 } // 1 bajo el agua: la red de luz baja sobre todo
 };
 
@@ -229,14 +229,14 @@ const fill = new T.DirectionalLight(0xfff1e2, 0); fill.position.set(3, 4, -8); s
 /* ---------- Cielo: degradado, astro, nubes, estrellas y volcanes ---------- */
 const skyU = {
   uTop: { value: new T.Color() }, uMid: { value: new T.Color() }, uHor: U.uHor, uSunC: { value: new T.Color() },
-  uMount: { value: new T.Color() }, uNight: { value: 0 }, uDisc: { value: new V3(0, .2, -1) }, uTime: U.uTime, uCave: U.uCave, uLava: U.uLava, uErupt: U.uErupt, uSand: U.uSand, uNeon: U.uNeon, uSpace: U.uSpace,
+  uMount: { value: new T.Color() }, uNight: { value: 0 }, uDisc: { value: new V3(0, .2, -1) }, uTime: U.uTime, uCave: U.uCave, uLava: U.uLava, uErupt: U.uErupt, uSand: U.uSand, uNeon: U.uNeon, uSpace: U.uSpace, uEcl: U.uEcl,
   uInv: { value: new T.Matrix4() }, uCam: { value: new T.Matrix4() }
 };
 const sky = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
   uniforms: skyU, depthTest: false, depthWrite: false,
   vertexShader: `uniform mat4 uInv, uCam; varying vec3 vD;
     void main(){ gl_Position = vec4(position.xy, 1.0, 1.0); vec4 v = uInv * vec4(position.xy, 1.0, 1.0); vD = mat3(uCam) * (v.xyz / v.w); }`,
-  fragmentShader: `uniform vec3 uTop, uMid, uHor, uSunC, uMount, uDisc; uniform float uNight, uTime, uCave, uLava, uErupt, uSand, uNeon, uSpace; varying vec3 vD;
+  fragmentShader: `uniform vec3 uTop, uMid, uHor, uSunC, uMount, uDisc, uEcl; uniform float uNight, uTime, uCave, uLava, uErupt, uSand, uNeon, uSpace; varying vec3 vD;
     float h(vec2 p){ return fract(sin(dot(mod(p, 289.0), vec2(127.1, 311.7))) * 43758.5453); }
     float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
       return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
@@ -252,11 +252,14 @@ const sky = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
       float st = step(0.9, h(gi)) * smoothstep(0.16, 0.0, length(gf + (h(gi + 7.0) - 0.5) * 0.5));
       c += st * uNight * smoothstep(0.1, 0.4, e) * (0.6 + 0.4 * sin(uTime * 2.0 + h(gi + 3.0) * 40.0));
       c = mix(c, uSunC, smoothstep(0.9935, 0.9942, s));
+      if (uEcl.z > 0.5) { // eclipse: corona y la luna negra que cruza por delante
+        float an = atan(d.y - uDisc.y, d.x - uDisc.x), ray = 0.72 + 0.28 * sin(an * 9.0 + sin(an * 4.0 + uTime * 0.3) * 1.6); c += vec3(1.0, 0.80, 0.55) * pow(max(s, 0.0), 150.0) * 1.15 * ray * uEcl.y; c += vec3(0.55, 0.65, 1.0) * pow(max(s, 0.0), 26.0) * 0.30 * uEcl.y;
+        float s2 = dot(d, normalize(uDisc + vec3(uEcl.x, uEcl.x * 0.18, 0.0))); c = mix(c, mix(uTop * 0.8, vec3(0.012, 0.008, 0.035), uEcl.y), smoothstep(0.9932, 0.9939, s2) * mix(smoothstep(0.991, 0.996, s), 1.0, uEcl.y)); }
       vec2 q = d.xz / (abs(d.y) + 0.22); q.x += uTime * 0.012;
       float cl = cloud(q), lit = clamp((cl - cloud(q + uDisc.xz * vec2(0.16, -0.16) + vec2(0.0, 0.07))) * 5.0 + 0.55, 0.0, 1.0);
       float m = smoothstep(0.5, 0.64, cl) * smoothstep(0.1, 0.3, e);
       vec3 cc = mix(mix(uMid, uTop, 0.3) * 0.92 + 0.08, mix(uSunC, vec3(1.0), 0.5), lit);
-      c = mix(c, cc * mix(1.0, 0.5, uNight), m * mix(0.85, 0.35, uNight));
+      c = mix(c, cc * mix(1.0, 0.5, uNight), m * mix(0.85, 0.35, uNight) * (1.0 - 0.75 * uEcl.y * smoothstep(0.975, 0.99, s)));
       float m1 = 0.085 + 0.02 * sin(a * 5.0 + 1.0) + 0.014 * sin(a * 11.0) + volcano(a, 0.62, 0.34, 0.2) + volcano(a, -1.0, 0.2, 0.15) + volcano(a, 2.75, 0.34, 0.2) + volcano(a, -2.5, 0.2, 0.16);
       float m2 = 0.07 + 0.022 * sin(a * 7.0 + 2.0) + 0.012 * sin(a * 17.0 + 0.6);
       vec3 f1 = mix(uHor, uMount, 0.46 * smoothstep(-0.02, 0.2, e) + 0.14);

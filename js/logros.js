@@ -37,6 +37,8 @@ const LOGROS = [
   { id: 'agujero', name: 'Nada me atrapa', text: n => `Escapa de ${n} agujeros negros`, lv: [5], val: () => tot('agujero') },
   { id: 'cajas', name: 'Manos curiosas', text: n => n === 1 ? 'Abre una caja sorpresa' : `Abre ${n} cajas sorpresa`, lv: [1, 10, 50], val: () => save.tot.cajas || 0 },
   { id: 'podio', name: 'Rey de la pista', text: n => n === 1 ? 'Gana una carrera contrarreloj' : `Gana ${n} carreras contrarreloj`, lv: [1, 10, 40], val: () => save.race.wins },
+  { id: 'rango', name: 'Camino a la cima', text: n => `Llega al rango ${RANKS[n].n} en el competitivo`, lv: [1, 2, 4], val: () => save.race.top || 0 },
+  { id: 'mina', name: 'Minero veloz', text: n => n === 1 ? 'Termina un viaje en carrito de mina' : `Termina ${n} viajes en carrito de mina`, lv: [1, 5, 20], val: () => tot('mina') },
   { id: 'online', name: 'Cartero del mundo', text: n => n === 1 ? 'Corre una carrera online contra otra persona' : `Corre ${n} carreras online`, lv: [1, 10, 50], val: () => save.tot.online || 0 },
   { id: 'navidad', name: 'Espíritu navideño', text: () => 'Cruza el portal a Villa Navidad (en diciembre)', lv: [1], val: () => tot('villa') },
   { id: 'feria', name: 'Año nuevo, canal nuevo', text: () => 'Cruza el portal a la Feria de Año Nuevo (en enero)', lv: [1], val: () => tot('feria') }
@@ -51,7 +53,7 @@ const Logros = {
   init() { if (!save.tot.dist && save.runs > 0) save.tot.dist = save.bestDist; this.check(); }, // quien ya jugaba conserva lo que se puede saber
   start() { this.live = true; this.near = 0; this.news = []; },
   /* al terminar la carrera, sus números pasan a los totales una sola vez */
-  finish() { this.check(); if (this.live) { this.live = false; for (const k of ['dist', 'coins', 'jumps', 'slides', 'powers', 'bosses', 'garza', 'carpa', 'limpia', 'rayo', 'patos', 'villa', 'feria', 'dificil', 'vecinos', 'tormenta', 'melodia', 'terrazas', 'luna', 'constela', 'agujero']) save.tot[k] = Math.floor((save.tot[k] || 0) + (stats[k] || 0)); } const e = $('r-logros'); e.hidden = !this.news.length; e.textContent = this.news.length ? (this.news.length > 1 ? 'Logros nuevos: ' : 'Logro nuevo: ') + this.news.join(', ') : ''; },
+  finish() { this.check(); if (this.live) { this.live = false; for (const k of ['dist', 'coins', 'jumps', 'slides', 'powers', 'bosses', 'garza', 'carpa', 'limpia', 'rayo', 'patos', 'villa', 'feria', 'dificil', 'vecinos', 'tormenta', 'melodia', 'terrazas', 'mina', 'luna', 'constela', 'agujero']) save.tot[k] = Math.floor((save.tot[k] || 0) + (stats[k] || 0)); } const e = $('r-logros'); e.hidden = !this.news.length; e.textContent = this.news.length ? (this.news.length > 1 ? 'Logros nuevos: ' : 'Logro nuevo: ') + this.news.join(', ') : ''; },
   check() {
     let won = 0, got = 0;
     for (const l of LOGROS) { let n = save.logros[l.id] || 0; const v = l.val(); while (n < l.lv.length && v >= l.lv[n]) { const p = this.pay(l, n); n++; save.logros[l.id] = n; save.coins += p; got += p; won++; this.news.push(l.name); this.queue.push([l.name, l.text(l.lv[n - 1]), p, this.medal(l, n)]); } }
