@@ -23,7 +23,7 @@ const Amigos = {
     return this.box.get(c);
   },
   async send(c, k, more = {}) {
-    if (!this.on) return; const links = this.links, m = { k, f: this.code, u: Math.random().toString(36).slice(2, 10), n: Online.nick(), t: Names.mine(), s: save.skin, r: Rank.of(Rank.cups()), ...more };
+    if (!this.on) return; const links = this.links, m = { k, f: this.code, u: Math.random().toString(36).slice(2, 10), n: Online.nick(), t: Names.mine(), s: save.skin, r: Rank.of(Rank.cups()), d: Rank.div(Rank.cups()).d, ...more };
     const q = await this.key(c), iv = crypto.getRandomValues(new Uint8Array(12)), d = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, q.key, new TextEncoder().encode(JSON.stringify(m)))), o = { v: btoa(String.fromCharCode(...iv, ...d)) };
     for (const l of links) if (l && l.up) l.pub(q.topic, o);
   },
@@ -130,7 +130,7 @@ const Amigos = {
   link() { const m = /[?&]amigo=([^&]+)/.exec(location.search); if (!m) return; const c = this.clean(m[1]); history.replaceState(null, '', location.pathname); if (!CODE.test(c)) return; this.from = 'menu'; this.open(); this.from = 'menu'; $('f-entrada').value = this.nice(c); $('f-error').className = 'bien'; $('f-error').textContent = 'Toca Agregar para enviarle la solicitud'; }
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-fr]'); if (b) Amigos.click(b); });
-document.addEventListener('visibilitychange', () => { if (!save.fid) return; if (document.hidden) Amigos.stop(true); else Amigos.start(); });
+document.addEventListener('visibilitychange', () => { try { if (!save.fid) return; } catch (e) { return; } /* todavía cargando */ if (document.hidden) Amigos.stop(true); else Amigos.start(); });
 addEventListener('pagehide', () => Amigos.stop(true));
 addEventListener('load', () => {
   if (save.fid) Amigos.start(); Amigos.link(); setInterval(() => Amigos.tick(), 400); setInterval(() => { if (['amigos', 'sala', 'menu'].includes(document.body.dataset.view)) Amigos.draw(); }, 2000);
