@@ -114,8 +114,8 @@
     <div id="h-racha" hidden></div>
   </div>
   <button id="b-pausa" data-do="pause" aria-label="Pausa"><svg aria-hidden="true"><use href="#i-pausa"/></svg></button>
-  <button id="b-item" data-do="tirar" hidden><svg aria-hidden="true"><use href="#i-duda"/></svg></button>
-  <button id="b-tabla" data-do="board" aria-label="Subir a la tabla"><svg aria-hidden="true"><use href="#i-tabla"/></svg><span id="h-bub">3</span></button>
+  <button id="b-item" data-do="tirar" hidden><svg aria-hidden="true"><use href="#i-duda"/></svg><span class="tecla"><kbd>B</kbd><i>¡Toca!</i></span></button>
+  <button id="b-tabla" data-do="board" aria-label="Subir a la tabla"><svg aria-hidden="true"><use href="#i-tabla"/></svg><span id="h-bub">3</span><span class="tecla"><kbd>B</kbd></span></button>
   <div id="jefe" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 16 3 5l10 6 3-9 6 8 6-9 1 10 9-5-5 11z" fill="#ff3f86" stroke="#23173f" stroke-width="2.500" stroke-linejoin="round"/><path d="M10 26c0-9 6-13 13-13s13 4 13 12c0 9-6 15-13 15S10 35 10 26z" fill="#fbf8f2" stroke="#23173f" stroke-width="2.500"/><path d="M19 28h10l-5 17z" fill="#ff9d2e" stroke="#23173f" stroke-width="2.500" stroke-linejoin="round"/><path d="m11 19 10 5M35 19l-10 5" stroke="#23173f" stroke-width="3.500" stroke-linecap="round"/><circle cx="17" cy="26" r="2.800" fill="#e0234f"/><circle cx="30" cy="26" r="2.800" fill="#e0234f"/></svg><div><b>Doña Zancuda</b> <small id="jefe-fase">En el canal</small><div id="jefe-vida"></div></div></div>
   <div id="burbujas" aria-hidden="true"></div>
   <div id="arena" aria-hidden="true"></div>
@@ -252,6 +252,7 @@
     <li><span>Saltar</span><span><kbd>↑</kbd> o deslizar arriba</span></li>
     <li><span>Agacharse</span><span><kbd>↓</kbd> o deslizar abajo</span></li>
     <li><span>Subir a la tabla</span><span><kbd>B</kbd> o doble toque</span></li>
+    <li><span>Tirar un objeto en la carrera</span><span><kbd>B</kbd> o tocar el botón</span></li>
     <li><span>Trucos en la nieve</span><span><kbd>↑</kbd> <kbd>↓</kbd> en el aire</span></li>
     <li><span>Pausa</span><span><kbd>P</kbd></span></li>
   </ul>

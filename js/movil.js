@@ -30,6 +30,6 @@ document.addEventListener('touchmove', e => { if (!e.target.closest('ul,ol,.card
 canvas.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); // evita también el gesto de volver atrás desde el borde
 document.addEventListener('contextmenu', e => { if (TOUCH) e.preventDefault(); });
 function touchHelp() { // en celulares, la ayuda habla de gestos y no de teclas
-  if (!TOUCH) return; const g = ['Desliza a los lados', 'Desliza hacia arriba', 'Desliza hacia abajo', 'Doble toque', 'Desliza arriba o abajo en el aire', 'Botón de arriba a la derecha'];
+  if (!TOUCH) return; const g = ['Desliza a los lados', 'Desliza hacia arriba', 'Desliza hacia abajo', 'Doble toque', 'Toca el botón de abajo a la izquierda', 'Desliza arriba o abajo en el aire', 'Botón de arriba a la derecha'];
   document.querySelectorAll('#ayuda li span:last-child').forEach((e, i) => { if (g[i]) e.textContent = g[i]; });
 }
