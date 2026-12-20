@@ -1,5 +1,7 @@
 # Ajolote Exprés
 
+![Lotl, el ajolote cartero, salta sobre el canal para alcanzar una flor](portada.jpg)
+
 Juego 3D de correr sin fin. Un ajolote cartero corre sobre el agua de los canales, esquiva barcos, junta flores y se enfrenta a dos jefes: Doña Zancuda, la garza, y Don Bigotes, la carpa gigante.
 
 Funciona en el navegador, en computadora y en celular (parado). No hay que instalar nada.
