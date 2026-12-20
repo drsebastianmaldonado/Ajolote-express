@@ -28,6 +28,7 @@ Funciona en el navegador, en computadora y en celular (parado). No hay que insta
 - Competitivo con copas y siete rangos, y objetos para tirar a los rivales
 - Amigos con código propio, aviso de quién está en línea e invitaciones (cifrado, sin chat)
 - Nombre propio con filtro de malas palabras
+- Trece ajolotes con disfraz completo, entre ellos Áureo, de oro y con destellos
 - Dos pistas solo para carreras: Estadio Axolotl y Circuito nocturno
 - Carrito de mina en la cueva, eclipses y ruleta diaria
 - Ajolotes y tablas para coleccionar

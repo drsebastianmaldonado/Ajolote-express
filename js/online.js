@@ -80,7 +80,7 @@ const Online = {
     } this.paint();
   },
   /* un rival del juego para un lugar libre, con apodo y rango parecidos a los de cualquiera */
-  extra() { return { b: 1, i: 'bot' + Math.random().toString(36).slice(2, 8).padEnd(6, '0'), r: clamp(Rank.of(Rank.cups()) + pick([-1, 0, 0, 1]), 0, 6), n: [Math.random() * 16 | 0, Math.random() * 16 | 0, 1 + (Math.random() * 99 | 0)], s: pick(SKINS.filter(k => !k.canes)).id }; },
+  extra() { return { b: 1, i: 'bot' + Math.random().toString(36).slice(2, 8).padEnd(6, '0'), r: clamp(Rank.of(Rank.cups()) + pick([-1, 0, 0, 1]), 0, 6), n: [Math.random() * 16 | 0, Math.random() * 16 | 0, 1 + (Math.random() * 99 | 0)], s: pick(SKINS.filter(k => !k.canes && !k.shine)).id }; },
   launch(all) {
     const four = all.slice(0, 4), p = four.map(q => ({ i: q.i, n: q.n, t: q.t, s: q.s, r: q.r })); let c = four.reduce((a, q) => a & q.c, 15), two = 0, k = 0; for (let i = 0; i < 4 && k < 2; i++) if (c & 1 << i) { two |= 1 << i; k++; } /* la carrera viaja por dos servidores que todos tengan */ if (!p.some(q => q.i === this.id)) return; while (p.length < 4) p.push(this.extra());
     const m = { k: 'g', i: this.id, r: Math.random().toString(36).slice(2, 12).padEnd(8, '0'), z: Math.random().toString(36).slice(2, 10).padEnd(6, '0'), p, c: two || 15 }; for (let j = 0; j < 2; j++) this.pub(this.lobby(), m); this.begin(m);

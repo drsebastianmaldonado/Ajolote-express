@@ -72,14 +72,17 @@ const SKINS = [
 const SPOTS = Array.from({ length: 26 }, (_, i) => { const y = 1 - (i + .5) / 13, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [Math.cos(a) * r, y, Math.sin(a) * r, .1 + (i * 37 % 10) * .011]; });
 const spotted = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; let m = 0; for (const s of SPOTS) m = Math.max(m, 1 - sstep(s[3] * .7, s[3] * 1.15, Math.hypot(x / l - s[0], y / l - s[1], z / l - s[2]))); return m; };
 
+/* disfraces.js agrega aquí trajes, dibujos de piel y cosas para la espalda */
+const FITS = {}, COAT = {}, PACK = {};
 function makeLotl(s) {
+  const F = FITS[s.fit], coat = COAT[s.coat];
   const root = new T.Group(), body = new T.Group(); root.add(body);
   const col = Object.fromEntries(['skin', 'back', 'belly', 'gill', 'tip', 'iris', 'scarf', 'bag', 'c1', 'c2'].map(k => [k, C3(s[k])])), blush = mix3(col.skin, C3('#ff4f78'), .6), glow = s.gillGlow || 0, dark = C3('#24142b'), white = [1, 1, 1];
 
   /* Torso con traje, correa y collar de bufanda */
   const trunk = (x, y, z) => { const ax = Math.abs(x); let d = ell(x, y, z, 0, .25, 0, .29, .34, .255); d = fuse(d, ell(ax, y, z, .14, .03, 0, .135, .12, .14), .1); d = fuse(d, ell(ax, y, z, .17, .42, 0, .12, .1, .12), .1); d = fuse(d, cap(x, y, z, [0, .08, .1], [0, .12, .25], .17, .12), .12); return fuse(d, cap(x, y, z, [0, .45, 0], [0, .62, 0], .17, .15), .08); };
   const wears = (x, y, z) => {
-    const ax = Math.abs(x), front = z < 0;
+    const ax = Math.abs(x), front = z < 0; if (F) return F.wears(x, y, z);
     switch (s.fit) {
       case 'cartero': return y > .1 && y < .52 && (!front || ax > .045 + Math.max(0, y - .36) * .5);
       case 'overol': return y < .27 || (front && y < .42 && ax < .15) || (y < .56 && Math.abs(ax - .15) < .038);
@@ -88,10 +91,10 @@ function makeLotl(s) {
       default: return y > .02 && y < .55 && (!front || ax > .1 + (.5 - y) * .12);
     }
   };
-  const strap = (x, y, z) => Math.abs((x * .64 + (y - .3) * .77)) - .03;
+  const strap = (x, y, z) => s.free ? 1 : Math.abs((x * .64 + (y - .3) * .77)) - .03;
   const torsoF = (x, y, z) => { let d = trunk(x, y, z); const o = d; if (wears(x, y, z)) d = o - .02; return Math.min(d, Math.max(o - .036, strap(x, y, z))); };
   const cloth = (x, y, z) => {
-    const ax = Math.abs(x), fr = z < 0, a = Math.atan2(x, -z), dot = (px, py, r) => fr && Math.hypot(x - px, y - py) < r;
+    const ax = Math.abs(x), fr = z < 0, a = Math.atan2(x, -z), dot = (px, py, r) => fr && Math.hypot(x - px, y - py) < r; if (F) return F.cloth(x, y, z, col, ax, fr);
     switch (s.fit) {
       case 'cartero': if (y < .142 || y > .485) return col.c2; if (dot(.075, .22, .021) || dot(.075, .31, .021) || dot(.075, .4, .021)) return col.c2; return fr && Math.abs(x + .17) < .055 && Math.abs(y - .36) < .012 ? col.c2 : mix3(mix3(col.c1, dark, .3), col.c1, sstep(.08, .4, y));
       case 'overol': if (dot(.15, .4, .03) || dot(-.15, .4, .03)) return col.c2; if (fr && ax < .085 && y > .24 && y < .345) return ax > .07 || y < .255 ? C3('#f5d9a0') : mix3(col.c1, white, .12); return mix3(mix3(col.c1, dark, .25), col.c1, sstep(-.05, .3, y));
@@ -105,10 +108,11 @@ function makeLotl(s) {
       const o = trunk(x, y, z);
       if (strap(x, y, z) < .006 && o > .026) return mix3(col.bag, white, .1 * sstep(.03, 0, Math.abs(x * .64 + (y - .3) * .77)));
       if (o > .006 && wears(x, y, z)) return cloth(x, y, z);
-      const sk = mix3(col.skin, col.back, sstep(-.05, .22, z) * .8); return mix3(sk, col.belly, sstep(.17, .11, Math.hypot(x, (y - .2) * .75)) * sstep(.02, -.1, z));
+      const sk = mix3(col.skin, col.back, sstep(-.05, .22, z) * .8); const sb = mix3(sk, col.belly, sstep(.17, .11, Math.hypot(x, (y - .2) * .75)) * sstep(.02, -.1, z)); return coat ? coat('body', x, y, z, sb, col) : sb;
     }, [-.42, -.14, -.38], [.42, .72, .46], .0145);
     // bufanda con pliegues
     b.sculpt((x, y, z) => { const a = Math.atan2(x, z), r = Math.hypot(x, z * 1.05), yy = y - .535 + Math.cos(a) * .02; return (Math.hypot(r - .2, yy * .82) - .068 - Math.sin(a * 7 + yy * 26) * .008) * .8; }, (x, y, z) => mix3(mix3(col.scarf, dark, .28), col.scarf, sstep(.46, .57, y + Math.sin(Math.atan2(x, z) * 7 + (y - .535) * 26) * .025)), [-.32, .42, -.32], [.32, .65, .32], .02);
+    if (PACK[s.pack]) { PACK[s.pack](b, s); return; }
     // mochila: cuerpo, tapa, bolsillo, hebillas, costuras y cartas
     const bag = s.bag, light = '#' + lin(s.bag).lerp(lin('#ffffff'), .06).convertLinearToSRGB().getHexString();
     b.add(box(.46, .37, .2, .075), bag, [0, .2, .345], { shade: .7 }); b.add(box(.49, .2, .225, .07), light, [0, .31, .35], { shade: .85 }); b.add(box(.3, .16, .09, .04), light, [0, .12, .445], { shade: .8 });
@@ -126,10 +130,10 @@ function makeLotl(s) {
   joint(head, [0, 0, 0], b => {
     b.sculpt(skull, (x, y, z) => {
       let c = mix3(col.skin, col.back, sstep(-.02, .34, z * .8 + (y - .3) * .55) * .85);
-      const sp = spotted(x, y - .28, z) * sstep(-.14, .02, z + (y - .4) * .3); c = mix3(c, glow ? col.tip : mix3(col.back, dark, .12), sp * (glow ? .8 : .55));
+      const sp = coat ? 0 : spotted(x, y - .28, z) * sstep(-.14, .02, z + (y - .4) * .3); c = mix3(c, glow ? col.tip : mix3(col.back, dark, .12), sp * (glow ? .8 : .55));
       c = mix3(c, col.belly, sstep(.235, .155, y + Math.abs(x) * .12) * sstep(.12, -.08, z) * .95);
       c = mix3(c, blush, sstep(.105, .03, Math.hypot(Math.abs(x) - .335, (y - .185) * 1.25)) * sstep(0, -.1, z) * .28);
-      c = mix3(c, col.gill, sstep(.52, .64, y) * sstep(.05, .0, Math.abs(x)) * .75); return [...c, glow * sp * .7];
+      c = mix3(c, col.gill, sstep(.52, .64, y) * sstep(.05, .0, Math.abs(x)) * .75); if (coat) { c = coat('head', x, y, z, c, col); return [c[0], c[1], c[2], c[3] || 0]; } return [...c, glow * sp * .7];
     }, [-.56, -.04, -.45], [.56, .72, .47], .0215);
     // boca sonriente con lengua, nariz y cejas
     const face = (x, y) => { let z = -.5; while (skull(x, y, z) > .002 && z < 0) z += .004; return z; };
@@ -177,8 +181,8 @@ function makeLotl(s) {
   });
 
   /* Brazos y piernas con codo y rodilla; manos y pies con dedos */
-  const limbPaint = (x, y, z) => mix3(col.skin, col.back, sstep(-.04, .1, z) * .4);
-  const sleeve = { cartero: 0, overol: 0, piloto: 1, bordado: 1, estrellas: 1 }[s.fit], pants = s.fit === 'overol';
+  const limbPaint = (x, y, z) => { const c = mix3(col.skin, col.back, sstep(-.04, .1, z) * .4); return coat ? coat('limb', x, y, z, c, col) : c; };
+  const sleeve = { cartero: 0, overol: 0, piloto: 1, bordado: 1, estrellas: 1 }[s.fit] || F && F.sleeve, pants = s.fit === 'overol' || !!F && F.pants;
   const arms = [-1, 1].map(k => {
     const a = joint(body, [k * .235, .42, 0], b => b.sculpt((x, y, z) => { let d = cap(x, y, z, [0, 0, 0], [k * .03, -.15, 0], .078, .062); if (sleeve && y > -.105) d -= .02; return d; }, (x, y, z) => sleeve && y > -.112 ? (y < -.082 ? (s.fit === 'piloto' ? mix3(col.c1, dark, .4) : col.c2) : mix3(col.c1, dark, .08)) : limbPaint(x, y, z), [-.14, -.25, -.13], [.14, .13, .13], .0155));
     const f = joint(a, [k * .03, -.15, 0], b => b.sculpt((x, y, z) => { let d = cap(x, y, z, [0, 0, 0], [0, -.1, 0], .062, .05); d = fuse(d, ell(x, y, z, 0, -.145, 0, .056, .058, .062), .04); for (let i = 0; i < 3; i++) d = fuse(d, cap(x, y, z, [0, -.16, (i - 1) * .034], [k * -.008, -.222, (i - 1) * .056], .021, .019), .022); return fuse(d, cap(x, y, z, [0, -.13, -.04], [k * -.03, -.168, -.09], .021, .018), .025); }, (x, y, z) => mix3(limbPaint(x, y, z), col.belly, sstep(-.185, -.235, y) * .6), [-.1, -.27, -.13], [.1, .08, .12], .0125));
@@ -193,7 +197,7 @@ function makeLotl(s) {
   /* Cola en tres tramos encadenados con aleta translúcida */
   const tail = []; let parent = body;
   [[[0, .11, .2], .135, .105, .2], [[0, .035, .2], .105, .07, .2], [[0, .035, .2], .07, .014, .25]].forEach(([p, r0, r1, len], i) => {
-    const g = joint(parent, p, b => b.sculpt((x, y, z) => { let d = cap(x, y, z, [0, 0, 0], [0, .03, len], r0, r1); const t = clamp((z + i * .2) / .65, 0, 1), top = .12 + Math.sin(t * Math.PI) * .13, fin = Math.max(Math.abs(x) - lerp(.022, .01, Math.abs(y) / .25), y - top * (i === 2 ? Math.sqrt(Math.max(0, 1 - (z / (len + .06)) ** 2)) : 1), -y - top * .72 * (i === 2 ? Math.sqrt(Math.max(0, 1 - (z / (len + .06)) ** 2)) : 1), -z + (i ? -.02 : .03), z - len - (i === 2 ? .06 : .02)); return fuse(d, fin * .8, .035); }, (x, y, z) => { const e = sstep(.07, .2, Math.abs(y)); return [...mix3(mix3(col.skin, col.back, .55), mix3(col.gill, col.tip, sstep(.12, .25, Math.abs(y)) * .7), e), glow * e * .7]; }, [-.17, -.22, -.15], [.17, .29, len + .12], .018));
+    const g = joint(parent, p, b => b.sculpt((x, y, z) => { let d = cap(x, y, z, [0, 0, 0], [0, .03, len], r0, r1); const t = clamp((z + i * .2) / .65, 0, 1), top = .12 + Math.sin(t * Math.PI) * .13, fin = Math.max(Math.abs(x) - lerp(.022, .01, Math.abs(y) / .25), y - top * (i === 2 ? Math.sqrt(Math.max(0, 1 - (z / (len + .06)) ** 2)) : 1), -y - top * .72 * (i === 2 ? Math.sqrt(Math.max(0, 1 - (z / (len + .06)) ** 2)) : 1), -z + (i ? -.02 : .03), z - len - (i === 2 ? .06 : .02)); return fuse(d, fin * .8, .035); }, (x, y, z) => { const e = sstep(.07, .2, Math.abs(y)); const tc = mix3(col.skin, col.back, .55); return [...mix3(coat ? coat('tail', x, y, z, tc, col) : tc, mix3(col.gill, col.tip, sstep(.12, .25, Math.abs(y)) * .7), e), glow * e * .7]; }, [-.17, -.22, -.15], [.17, .29, len + .12], .018));
     tail.push(g); parent = g;
   });
 
@@ -204,7 +208,7 @@ function makeLotl(s) {
   for (const k of [-1, 1]) kite.add(cyl(.012, .012, 1.5, 4), '#fff6e4', [k * .2, -.85, -.5], { r: [.85, 0, k * .12] });
   const kiteM = kite.mesh(); kiteM.position.set(0, 2.15, -.35); kiteM.rotation.x = -1.05; kiteM.scale.setScalar(.8); kiteM.visible = false; root.add(kiteM);
   root.scale.setScalar(1.12);
-  return { root, body, head, eyes, gills, arms, legs, tail, tails, kite: kiteM, ph: 0, flip: 0, blink: 2 };
+  return { shine: s.shine, root, body, head, eyes, gills, arms, legs, tail, tails, kite: kiteM, ph: 0, flip: 0, blink: 2 };
 }
 
 /* Lo que cada quien lleva en la cabeza */
