@@ -78,8 +78,8 @@ const Logros = {
   }
 };
 
-$('l-list').addEventListener('click', e => { const b = e.target.closest('[data-claim]'); if (!b) return; Sound.init(); Logros.claim(b.dataset.claim); });
-$('l-todo').addEventListener('click', () => { Sound.init(); Logros.claim(); });
+document.getElementById('l-list').addEventListener('click', e => { const b = e.target.closest('[data-claim]'); if (!b) return; Sound.init(); Logros.claim(b.dataset.claim); });
+document.getElementById('l-todo').addEventListener('click', () => { Sound.init(); Logros.claim(); });
 
 /* ---------- Lo que hay que mirar en el resto del juego ---------- */
 { const { start, defeat, close } = Boss;
