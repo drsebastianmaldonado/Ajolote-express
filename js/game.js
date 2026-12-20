@@ -4,11 +4,12 @@ const LANE = 2.5, START_V = 17, MAX_V = 38, RAMP_TIME = 150; // velocidad máxim
 const GRAV = 36, JUMP_V = 12, SUPER_V = 17.8, FLY_H = 11, VIEW = 135;
 const $ = id => document.getElementById(id);
 const fmt = n => Math.floor(n).toLocaleString('es');
+const fmt1 = n => n.toLocaleString('es', { maximumFractionDigits: 1 });
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- Progreso guardado en este navegador ---------- */
 const SAVE_KEY = 'ajolote-expres-1';
-const save = { coins: 0, letters: 2, bubbles: 3, best: 0, bestDist: 0, runs: 0, skins: ['lotl'], skin: 'lotl', boards: ['ola'], board: 'ola', up: { iman: 0, doble: 0, papalote: 0, ranas: 0 }, chest: { day: '', streak: 0 }, cards: [], canes: 0, chispas: 0, fuel: 0, boxes: [], pops: 0, daily: { day: '', done: false, best: 0, last: '', streak: 0 }, tot: {}, logros: {}, world: -1, town: {}, open: null, level: 1, done: [false, false, false], sound: true, music: true };
+const save = { coins: 0, letters: 2, bubbles: 3, best: 0, bestDist: 0, runs: 0, skins: ['lotl'], skin: 'lotl', boards: ['ola'], board: 'ola', up: { iman: 0, doble: 0, papalote: 0, ranas: 0, reloj: 0, burbuja: 0 }, chest: { day: '', streak: 0 }, cards: [], canes: 0, chispas: 0, fuel: 0, boxes: [], pops: 0, daily: { day: '', done: false, best: 0, last: '', streak: 0 }, tot: {}, logros: {}, world: -1, town: {}, open: null, level: 1, done: [false, false, false], sound: true, music: true };
 const FRESH = JSON.stringify(save), BACKUP_KEY = SAVE_KEY + '-respaldo'; // partida nueva y copia de la anterior
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) Object.assign(save, s, { up: { ...save.up, ...s.up } }); } catch (e) { /* sin almacenamiento */ }
 const store = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* sin almacenamiento */ } };
@@ -32,10 +33,10 @@ const G = { state: 'menu', t: 0, dist: 0, speed: START_V, time: 0, score: 0, cam
 
 const P = { lane: 0, x: 0, y: 0, vy: 0, ground: true, slide: 0, grace: 0, chase: 0, stumble: 0, flying: false, air: false, row: 0, shield: 0, hits: 0, turbo: 0, queued: 0, flip: false, land: 0, down: 0 };
 const stats = { coins: 0, jumps: 0, slides: 0, dist: 0, roof: 0, powers: 0, score: 0, letters: 0, bosses: 0 };
-const timers = { iman: 0, doble: 0, papalote: 0, ranas: 0 };
+const timers = { iman: 0, doble: 0, papalote: 0, ranas: 0, reloj: 0, burbuja: 0 };
 const boardOn = p => P.shield > 0 && Board.def.perk === p;
 const mult = () => baseMult() * (timers.doble > 0 ? 2 : 1) * (boardOn('doble') ? 2 : 1);
-const durOf = k => k === 'tabla' ? Board.def.dur : k === 'papalote' ? 6 + save.up[k] : 9 + save.up[k] * 2;
+const durOf = k => k === 'tabla' ? Board.def.dur : k === 'papalote' ? 6 + save.up[k] : k === 'reloj' ? 4 + save.up[k] * .8 : k === 'burbuja' ? 14 + save.up[k] * 4 : 9 + save.up[k] * 2;
 let obs = [], coins = [], items = [], scn = [], banks = [], hints = [];
 
 let lotl, mode = 'idle';
@@ -149,14 +150,14 @@ function spawnTrack() {
     if (Daily.active) Daily.reseed(); if (Space.track()) continue; Rocket.place(); Caja.place(); Fork.place(); Xmas.place(); // a veces, un portal en un solo carril
     // reserva, una vez por etapa, el tramo de la mecánica especial de ese mundo
     const leg = Route.at(G.spawnD);
-    if (!leg.m && G.spawnD >= leg.a + 130) {
-      const mv = speedAt(G.spawnD), L = Mech.len(leg.z, mv), a = G.spawnD + 18, b = a + L; leg.m = true;
-      if (b + 30 <= leg.b && !Mech.cur && a > G.dist + 60) { if (Boss.nextD < b + 80) Boss.nextD = b + rnd(90, 420); Mech.build(leg.z, a, L, mv); G.spawnD = b + 46; G.powerD = Math.max(G.powerD, G.spawnD); continue; }
+    if (!leg.m && !(leg.k && Mech.cur) && G.spawnD >= leg.a + 130) {
+      const mv = speedAt(G.spawnD), L = Mech.len(leg.z, mv, leg), a = G.spawnD + 18, b = a + L; leg.m = leg.z !== NEON || !!leg.k; // la ciudad tiene dos tramos
+      if (b + 30 <= leg.b && !Mech.cur && a > G.dist + 60) { if (Boss.nextD < b + 80) Boss.nextD = b + rnd(90, 420); Mech.build(leg.z, a, L, mv); G.spawnD = Math.max(b, Mech.cur.b) + 46; G.powerD = Math.max(G.powerD, G.spawnD); continue; }
     }
     const v = speedAt(G.spawnD), h = clamp(G.spawnD / 4000, 0, 1), ws = PATTERNS.map(p => p.w(h));
     let r = Math.random() * ws.reduce((a, b) => a + b), i = 0; while ((r -= ws[i]) > 0 && i < ws.length - 1) i++;
     const end = G.spawnD + PATTERNS[i].f(G.spawnD, v), gap = v * lerp(1.02, .74, h);
-    if (end > G.powerD) { addItem(pick(['iman', 'doble', 'papalote', 'ranas', 'iman', 'doble']), pick([-1, 0, 1]), end + gap * .45); G.powerD = end + rnd(210, 340); }
+    if (end > G.powerD) { addItem(pick(['iman', 'doble', 'papalote', 'ranas', 'reloj', 'burbuja', 'iman', 'doble', 'reloj', 'burbuja']), pick([-1, 0, 1]), end + gap * .45); G.powerD = end + rnd(210, 340); }
     else if (end > G.letterD) { addItem('carta', pick([-1, 0, 1]), end + gap * .45); G.letterD = end + rnd(650, 1000); }
     G.spawnD = end + gap;
   }
@@ -171,7 +172,7 @@ function spawnScenery() {
   for (const s of sides) while (s.d < G.dist + VIEW + 10) {
     const z = ZONES[zoneAt(s.d)], list = s.over ? z.over : s.hill ? [z.hill] : s.far ? z.far : z.near;
     const id = list[s.i++ % list.length], def = SCN[id], m = Pool.get('l:' + id);
-    if (s.over && Route.at(s.d).z === 6 && s.d > Route.at(s.d).a + 90) { Pool.put(m); s.d += 30; continue; } // la pista de nieve necesita el cielo libre
+    if (s.over && (Route.at(s.d).z === 6 && s.d > Route.at(s.d).a + 90 || Roof.on() && s.d > Mech.cur.a - 8 && s.d < Mech.cur.b + 8)) { Pool.put(m); s.d += 30; continue; } // la pista de nieve necesita el cielo libre
     if (s.over) { m.position.set(0, 0, -s.d); scn.push({ m, d: s.d, at: s.d, id }); s.d += rnd(...(z.gap || [38, 56])); continue; }
     const size = s.hill ? rnd(.9, 1.25) : s.far ? 1.2 : rnd(.95, 1.08), len = def.len * (s.hill ? .85 : size);
     m.position.set(s.k * (def.x + (s.hill ? rnd(0, 6) : s.far ? 8.5 + rnd(0, 3) : rnd(0, .4))), ['canoa', 'muelle'].includes(id) ? 0 : s.hill ? -1 : .3, -(s.d + len / 2));
@@ -213,6 +214,7 @@ function startRun() {
 }
 function crash(caught) {
   if (G.state !== 'play') return;
+  if (Extra.save()) return;
   Logros.clean = false; if (Fork.cur) Fork.cur.clean = false; Combo.reset();
   if (P.shield > 0 && P.hits > 0) { P.hits--; Sound.play('pop'); hint('¡La tabla aguantó! Le queda un choque'); clearAhead(16); P.grace = 1.4; P.chase = 0; G.shake = .35; return; }
   if (P.shield > 0) { P.shield = 0; Sound.play('pop'); toast('¡Te salvó la tabla!'); parts.burst(P.x, P.y + .3, 0, [lin(Board.def.c1), lin(Board.def.c2)], 34, 6, .17, .9); clearAhead(16); P.grace = 1.4; P.chase = 0; G.shake = .35; return; }
@@ -275,7 +277,7 @@ function act(a) {
 }
 function jump() {
   if (P.y < .2) splash(8);
-  const lift = P.y > .05 && P.y < BARGE_H - .02 ? G.speed * BARGE_H / RAMP * .55 : 0; // impulso extra si saltas desde la rampa
+  const lift = P.y > .05 && P.y < BARGE_H - .02 && !Roof.on() ? G.speed * BARGE_H / RAMP * .55 : 0; // impulso extra si saltas desde la rampa
   P.vy = (timers.ranas > 0 ? SUPER_V : JUMP_V + (boardOn('salto') ? 3 : 0)) * Space.j() + lift; P.ground = false; P.slide = 0; P.queued = 0; P.flip = Stunts.onJump(P.vy / Space.j()); stats.jumps++; Sound.play('jump'); Mech.hop();
 }
 function useBoard() {
@@ -371,7 +373,7 @@ function takePower(id) {
   if (id === 'bomba') { Boss.bomb(); return; } if (id === 'combustible') { Rocket.take(); return; } if (id === 'caja') { Caja.take(); return; }
   Sound.play(id === 'carta' ? 'letter' : 'power'); parts.burst(P.x, P.y + 1, -.3, lin(POWERS[id].color), 16, 4.5, .12, .7);
   if (id === 'carta') { save.letters++; stats.letters++; store(); toast('¡Carta encontrada!'); return; }
-  stats.powers++; timers[id] = durOf(id); toast(POWERS[id].name);
+  stats.powers++; timers[id] = durOf(id); toast(POWERS[id].name); if (id === 'reloj') Sound.tick(); else if (id === 'burbuja') Sound.burble();
   if (id === 'papalote') {
     P.flying = true; P.slide = 0; P.chase = 0;
     const v = G.speed * 1.25, end = G.dist + v * (timers.papalote - .5); let l = P.lane, k = 0;
@@ -418,7 +420,7 @@ function ambience(dt) {
 const gulls = [0, 1, 2, 3, 4].map(i => { const g = new T.Group(), w = [-1, 1].map(k => { const b = new Geo(); b.add(ball(1, 8), '#ffffff', [k * .55, 0, 0], { s: [.6, .04, .17], glow: .2 }); const m = b.mesh(false); g.add(m); return m; }); const b = new Geo(); b.add(ball(1, 8), '#ffffff', [0, 0, 0], { s: [.13, .12, .42], glow: .2 }); g.add(b.mesh(false)); scene.add(g); return { g, w, i }; });
 function flyGulls() { for (const { g, w, i } of gulls) { const t = G.t * .22 + i * .35; g.position.set(Math.sin(t) * 20 + i * 2, 17 + Math.sin(t * 2.3 + i) * 1.5 + i * .6, -52 - Math.cos(t) * 12 - i * 3); g.rotation.y = Math.cos(t) * -1.2; w.forEach((m, k) => { m.rotation.z = (k ? 1 : -1) * Math.sin(G.t * 7 + i * 2) * .5; }); } }
 function update(dt) {
-  dt = Boss.pace(dt); G.t += dt; U.uTime.value = G.t % 600;
+  dt = Extra.pace(Boss.pace(dt)); G.t += dt; U.uTime.value = G.t % 600;
   const before = G.dist;
   if (G.state === 'play') {
     let left = dt; while (left > 1e-5 && G.state === 'play') { const s = Math.min(left, 1 / 120); step(s); collect(s); left -= s; }
@@ -430,7 +432,7 @@ function update(dt) {
     if (P.ground && (P.slide > 0 || P.shield > 0) && P.y < .2) { splash(2, false); if ((stepT += dt) > .1) { stepT = 0; ripples.emit(P.x, .9, .8); } }
     for (const o of obs) if (o.moving && !seenMoving.has(o) && rel(o) < 70) { seenMoving.add(o); Sound.play('horn'); if (save.runs < 6 && !hinted) { hinted = true; hint('¡Barco a la vista! Viene hacia ti'); } }
     ambience(dt);
-    Sound.rate = 1 + (G.speed - START_V) / (MAX_V - START_V) * .22 + (Boss.on ? .1 : 0);
+    Sound.rate = 1 + (G.speed - START_V) / (MAX_V - START_V) * .22 + (Boss.on ? .1 : 0); Sound.rate *= 1 - .3 * Extra.k;
     if (G.state === 'play') mode = P.down > 0 ? 'run' : P.flying ? Boss.under ? 'nada' : (Boss.land ? (P.y < 1.5 ? 'run' : 'glide') : 'fly') : P.slide > 0 ? 'slide' : Mech.swing ? 'fly' : Mech.snow() ? 'surf' : !P.ground ? 'jump' : P.shield > 0 ? 'surf' : 'run';
   } else if (G.state === 'dead') {
     P.vy -= GRAV * .6 * dt; P.y = Math.max(groundAt(P.y), P.y + P.vy * dt); if ((G.over -= dt) <= 0) offerRevive();
@@ -491,7 +493,7 @@ function draw(dt, moved) {
 
   if (up > .01) { root.rotation.z = Math.PI * up - root.rotation.z * 0; blob.visible = up < .4; } else blob.visible = true;
   Mech.draw(dt); Party.draw(); Town.draw(dt); if (G.podium) heron.root.visible = false;
-  Boss.draw(dt, moved); Events.draw(dt); Xmas.draw(dt); Space.draw(dt); Rocket.draw(dt); Caja.draw(dt); Fork.draw(); Folks.draw(dt); Glow.draw(dt); Daily.frame(); Logros.frame(dt);
+  Boss.draw(dt, moved); Events.draw(dt); Xmas.draw(dt); Space.draw(dt); Rocket.draw(dt); Extra.draw(dt); Caja.draw(dt); Fork.draw(); Folks.draw(dt); Glow.draw(dt); Daily.frame(); Logros.frame(dt);
 
   // flores y objetos
   let n = 0;
@@ -585,7 +587,7 @@ function shopDraw() {
     ? SKINS.filter(s => !s.canes || save.skins.includes(s.id)).map(s => { const own = save.skins.includes(s.id), on = save.skin === s.id; return row(s.skin, s.gill, s.name, s.note + giftNote(s.id), '', `data-skin="${s.id}"`, on, own ? 0 : s.cost, on ? 'En uso' : own ? 'Usar' : price(s.cost)); }).join('')
     : tab === 'tablas' ? row('#fff6e4', '#d81b55', 'Una tabla más', `Cada una se usa una vez y te salva de un choque. Tienes ${save.bubbles}`, '', 'data-bub', false, 300, price(300)) +
       BOARDS.filter(s => !s.canes || save.boards.includes(s.id)).map(s => { const own = save.boards.includes(s.id), on = save.board === s.id; return row(s.c1, s.c2, s.name, `${s.note}. Dura ${s.dur}\u00a0s`, '', `data-board="${s.id}"`, on, own ? 0 : s.cost, on ? 'En uso' : own ? 'Usar' : price(s.cost)); }).join('')
-    : Object.keys(save.up).map(k => { const max = save.up[k] > 4; return row(POWERS[k].color, '#fff', POWERS[k].name, `${POWERS[k].desc}. Dura ${durOf(k)}\u00a0s`, `<em>${[0, 1, 2, 3, 4].map(i => `<i class="${i < save.up[k] ? 'on' : ''}"></i>`).join('')}</em>`, `data-up="${k}"`, max, max ? 0 : upCost(k), max ? 'Al máximo' : price(upCost(k))); }).join('');
+    : Object.keys(save.up).map(k => { const max = save.up[k] > 4; return row(POWERS[k].color, '#fff', POWERS[k].name, `${POWERS[k].desc}. Dura ${fmt1(durOf(k))}\u00a0s`, `<em>${[0, 1, 2, 3, 4].map(i => `<i class="${i < save.up[k] ? 'on' : ''}"></i>`).join('')}</em>`, `data-up="${k}"`, max, max ? 0 : upCost(k), max ? 'Al máximo' : price(upCost(k))); }).join('');
 }
 function pay(n) {
   if (save.coins < n) { Sound.play('no'); $('s-msg').textContent = `Te faltan ${fmt(n - save.coins)} flores`; return false; }
@@ -622,7 +624,7 @@ function labels() {
 const backup = () => { try { return localStorage.getItem(BACKUP_KEY); } catch (e) { return null; } };
 /* Cambia toda la partida por otra; el sonido y la música se quedan como estaban */
 function loadGame(text) {
-  const { sound, music } = save, next = { ...JSON.parse(FRESH), ...JSON.parse(text), sound, music }; for (const k in save) delete save[k]; Object.assign(save, next);
+  const { sound, music } = save, next = { ...JSON.parse(FRESH), ...JSON.parse(text), sound, music }; next.up = { ...JSON.parse(FRESH).up, ...next.up }; for (const k in save) delete save[k]; Object.assign(save, next);
   store(); Town.migrate(); Logros.live = false; Logros.queue = []; Logros.init(); BOARDS.forEach(b => Board.pick(b.id)); Board.pick(save.board); tab = 'ajolotes'; toMenu();
 }
 const DO = {

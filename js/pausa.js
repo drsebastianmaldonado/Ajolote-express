@@ -32,7 +32,7 @@ const Pause = {
     camera.updateMatrixWorld(); skyU.uInv.value.copy(camera.projectionMatrixInverse); skyU.uCam.value.copy(camera.matrixWorld); Post.render();
   }
 };
-$('u-globos').addEventListener('pointerdown', e => { if (e.target.tagName === 'I') Pause.pop(e.target); });
+document.getElementById('u-globos').addEventListener('pointerdown', e => { if (e.target.tagName === 'I') Pause.pop(e.target); });
 canvas.addEventListener('pointerdown', e => { if (G.state === 'pause') Pause.drag = { x: e.clientX, y: e.clientY }; });
 canvas.addEventListener('pointermove', e => { const d = Pause.drag; if (!d || G.state !== 'pause') return; const k = (e.clientX - d.x) * -.009; Pause.yaw += k; Pause.spin = k * 26; Pause.pitch = clamp(Pause.pitch + (e.clientY - d.y) * .006, -.06, 1.25); d.x = e.clientX; d.y = e.clientY; });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { Pause.drag = null; });

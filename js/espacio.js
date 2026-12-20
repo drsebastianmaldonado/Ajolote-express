@@ -93,7 +93,7 @@ const Space = {
     else if (k === 4) { // constelación: unas en el suelo y tres en el aire, siguiendo el salto
       const q = { stars: [], n: 0 }, s = v * .4, vj = JUMP_V * .74, g = GRAV * .42; let l = a; for (let i = 0; i < 3; i++) { this.star(q, l, d + i * s); l = l === 0 ? pick([-1, 1]) : 0; } const j0 = d + 3 * s, top = vj / g; for (let i = 0; i < 3; i++) { const t = top + (i - 1) * .3; this.star(q, l, j0 + v * t, .75 + vj * t - g * t * t / 2); } addObs('lowLuna', l, j0 + v * top); const e = j0 + v * top * 2 + s * .7; this.star(q, l, e); l = l === 0 ? pick([-1, 1]) : 0; this.star(q, l, e + s); this.cons.push(q); len = e + s - d; }
     else { let l = a; for (let i = 0; i < 3; i++) { const q = d + i * v * .95; wall(l, q); const n = l === 0 ? pick([-1, 1]) : 0; coinLine(n, q - 3, 4); l = n; } len = v * 1.9; }
-    const end = d + len; if (end > G.powerD) { addItem(pick(['iman', 'doble', 'ranas']), pick([-1, 0, 1]), end + v * .6); G.powerD = end + rnd(260, 380); } G.spawnD = end + v * 1.4; return true;
+    const end = d + len; if (end > G.powerD) { addItem(pick(['iman', 'doble', 'ranas', 'reloj', 'burbuja']), pick([-1, 0, 1]), end + v * .6); G.powerD = end + rnd(260, 380); } G.spawnD = end + v * 1.4; return true;
   },
   step(dt) {
     this.here = inSpace(zoneAt(G.dist)); if (!this.here) return;

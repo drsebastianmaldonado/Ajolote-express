@@ -31,6 +31,7 @@ const LOGROS = [
   { id: 'album', name: 'Viajero', text: n => `Consigue las ${n} postales del álbum`, lv: [9], pay: 400, val: () => save.cards.filter(z => TOWN_ORDER.includes(z)).length },
   { id: 'tormenta', name: 'Ojos de arena', text: () => 'Cruza una tormenta de arena sin perder el rastro', lv: [1], val: () => tot('tormenta') },
   { id: 'melodia', name: 'Pianista de luz', text: () => 'Toca la melodía completa en la ciudad del futuro', lv: [1], val: () => tot('melodia') },
+  { id: 'terrazas', name: 'Amo de las terrazas', text: () => 'Cruza los techos de la ciudad del futuro sin caerte', lv: [1], val: () => tot('terrazas') },
   { id: 'luna', name: 'Un pequeño paso', text: n => n === 1 ? 'Llega a la Luna en el cohete' : `Viaja ${n} veces en el cohete`, lv: [1, 5, 20], val: () => tot('luna') },
   { id: 'constela', name: 'Une las estrellas', text: n => n === 1 ? 'Completa una constelación' : `Completa ${n} constelaciones`, lv: [1, 10, 30], val: () => tot('constela') },
   { id: 'agujero', name: 'Nada me atrapa', text: n => `Escapa de ${n} agujeros negros`, lv: [5], val: () => tot('agujero') },
@@ -48,7 +49,7 @@ const Logros = {
   init() { if (!save.tot.dist && save.runs > 0) save.tot.dist = save.bestDist; this.check(); }, // quien ya jugaba conserva lo que se puede saber
   start() { this.live = true; this.near = 0; this.news = []; },
   /* al terminar la carrera, sus números pasan a los totales una sola vez */
-  finish() { this.check(); if (this.live) { this.live = false; for (const k of ['dist', 'coins', 'jumps', 'slides', 'powers', 'bosses', 'garza', 'carpa', 'limpia', 'rayo', 'patos', 'villa', 'feria', 'dificil', 'vecinos', 'tormenta', 'melodia', 'luna', 'constela', 'agujero']) save.tot[k] = Math.floor((save.tot[k] || 0) + (stats[k] || 0)); } const e = $('r-logros'); e.hidden = !this.news.length; e.textContent = this.news.length ? (this.news.length > 1 ? 'Logros nuevos: ' : 'Logro nuevo: ') + this.news.join(', ') : ''; },
+  finish() { this.check(); if (this.live) { this.live = false; for (const k of ['dist', 'coins', 'jumps', 'slides', 'powers', 'bosses', 'garza', 'carpa', 'limpia', 'rayo', 'patos', 'villa', 'feria', 'dificil', 'vecinos', 'tormenta', 'melodia', 'terrazas', 'luna', 'constela', 'agujero']) save.tot[k] = Math.floor((save.tot[k] || 0) + (stats[k] || 0)); } const e = $('r-logros'); e.hidden = !this.news.length; e.textContent = this.news.length ? (this.news.length > 1 ? 'Logros nuevos: ' : 'Logro nuevo: ') + this.news.join(', ') : ''; },
   check() {
     let won = 0, got = 0;
     for (const l of LOGROS) { let n = save.logros[l.id] || 0; const v = l.val(); while (n < l.lv.length && v >= l.lv[n]) { const p = this.pay(l, n); n++; save.logros[l.id] = n; save.coins += p; got += p; won++; this.news.push(l.name); this.queue.push([l.name, l.text(l.lv[n - 1]), p, this.medal(l, n)]); } }
