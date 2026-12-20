@@ -24,6 +24,7 @@ Funciona en el navegador, en computadora y en celular (parado). No hay que insta
 - Mundos de temporada: Villa Navidad en diciembre y Feria de Año Nuevo en enero
 - Viaje a la Luna: junta combustible, súbete al cohete y cruza el espacio con poca gravedad, agujeros negros y constelaciones
 - Cajas sorpresa con flores y cartas, y una pausa con burbujas, chistes y modo foto
+- Carrera contrarreloj contra tres bots, con aceleradores en el piso
 - Ajolotes y tablas para coleccionar
 
 El avance se guarda en el navegador de cada persona.

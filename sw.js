@@ -42,6 +42,7 @@ const LOCAL = [
   'js/espacio.js',
   'js/decorado.js',
   'js/poderes.js',
+  'js/carrera.js',
   'js/cajas.js',
   'js/pausa.js',
   'js/logros.js',

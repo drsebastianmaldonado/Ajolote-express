@@ -57,6 +57,7 @@
     <button class="main" data-do="play">Jugar</button>
     <div class="row">
       <button data-do="daily" id="b-desafio">Desafío diario</button>
+      <button data-do="race" id="b-carrera">Carrera</button>
       <button data-do="town" id="b-pueblo">Pueblo</button>
       <button data-do="shop">Tienda</button>
       <button data-do="missions">Misiones</button>
@@ -90,6 +91,7 @@
   <div id="despega" aria-live="assertive"></div>
   <div id="jefe-aviso" role="status" hidden></div>
   <div id="jefe-entra" aria-hidden="true"><b>Doña Zancuda</b><span>La tormenta del canal</span></div>
+  <div id="h-carrera" hidden><b id="c-puesto">4.º</b><span id="c-reloj">0:00,00</span><div id="c-pista" aria-hidden="true"></div></div>
   <div id="timers"></div>
   <div id="toast" role="status"></div>
   <div id="hint" role="status"></div>
@@ -106,6 +108,23 @@
   <button id="u-volver" data-do="foto" hidden>Volver</button>
   <p id="u-guia" hidden>Arrastra para girar la cámara</p>
 </section>
+
+<section id="carrera" class="modal" hidden><div class="card">
+  <h2>Contrarreloj</h2>
+  <p>Corre 1500 metros contra tres bots. Pisa los aceleradores del piso para ir más rápido. Si chocas, no pierdes: solo te frenas.</p>
+  <dl><div><dt>Mejor tiempo</dt><dd id="c-mejor">Sin tiempo</dd></div><div><dt>Ganadas</dt><dd id="c-ganadas">0</dd></div><div><dt>Corridas</dt><dd id="c-corridas">0</dd></div></dl>
+  <p class="nota">Premio: 250 flores y 1 carta al primero, 120 al segundo, 60 al tercero y 25 al cuarto.</p>
+  <div class="row"><button class="main" data-do="racego">¡A correr!</button><button data-do="back">Volver</button></div>
+</div></section>
+
+<section id="llegada" class="modal" hidden><div class="card">
+  <h2 id="c-titulo">¡Meta!</h2>
+  <div class="big" id="c-tiempo">0:00,00</div>
+  <p id="c-record"></p>
+  <ol id="c-tabla"></ol>
+  <p id="c-premio"></p>
+  <div class="row"><button class="main" data-do="racego">Otra carrera</button><button data-do="menu">Menú</button></div>
+</div></section>
 
 <section id="cajas" hidden>
   <header><h2 id="k-titulo">¡Caja sorpresa!</h2><p id="k-quedan"></p></header>
@@ -276,6 +295,7 @@ addEventListener('error', () => {
 <script src="js/espacio.js"></script>
 <script src="js/decorado.js"></script>
 <script src="js/poderes.js"></script>
+<script src="js/carrera.js"></script>
 <script src="js/cajas.js"></script>
 <script src="js/pausa.js"></script>
 <script src="js/logros.js"></script>

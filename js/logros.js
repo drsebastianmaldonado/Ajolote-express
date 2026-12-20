@@ -36,6 +36,7 @@ const LOGROS = [
   { id: 'constela', name: 'Une las estrellas', text: n => n === 1 ? 'Completa una constelación' : `Completa ${n} constelaciones`, lv: [1, 10, 30], val: () => tot('constela') },
   { id: 'agujero', name: 'Nada me atrapa', text: n => `Escapa de ${n} agujeros negros`, lv: [5], val: () => tot('agujero') },
   { id: 'cajas', name: 'Manos curiosas', text: n => n === 1 ? 'Abre una caja sorpresa' : `Abre ${n} cajas sorpresa`, lv: [1, 10, 50], val: () => save.tot.cajas || 0 },
+  { id: 'podio', name: 'Rey de la pista', text: n => n === 1 ? 'Gana una carrera contrarreloj' : `Gana ${n} carreras contrarreloj`, lv: [1, 10, 40], val: () => save.race.wins },
   { id: 'navidad', name: 'Espíritu navideño', text: () => 'Cruza el portal a Villa Navidad (en diciembre)', lv: [1], val: () => tot('villa') },
   { id: 'feria', name: 'Año nuevo, canal nuevo', text: () => 'Cruza el portal a la Feria de Año Nuevo (en enero)', lv: [1], val: () => tot('feria') }
 ];

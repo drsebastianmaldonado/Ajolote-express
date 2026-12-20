@@ -30,7 +30,7 @@ const Daily = {
     $('d-premio').innerHTML = ok ? `${icon('ok')}<span>Ya lo completaste. Mañana hay otro.</span>` : `${icon('flor')}<b>${this.prize()}</b>${icon('carta')}<b>1</b>${Xmas.on() ? icon(Xmas.S().icon) + '<b>10</b>' : ''}`;
     $('d-racha').textContent = s > 1 ? `Llevas ${s} días seguidos` : s === 1 ? 'Llevas 1 día. Vuelve mañana para sumar' : 'Cada día seguido suma 50 flores al premio'; $('d-best').textContent = !ok && best ? `Tu mejor intento de hoy: ${fmt(best)} m` : ''; $('d-jugar').textContent = ok ? 'Jugarlo otra vez' : 'Jugar el desafío';
   },
-  play() { const d = this.today(); Object.assign(this, { active: true, won: false, ended: false, rT: this.rng('pista' + d.day), rR: this.rng('mapa' + d.day) }); G.state = 'over'; startRun(); toast(GOALS[d.goal].name); hint(GOALS[d.goal].text(d.n)); },
+  play() { Race.stop(); const d = this.today(); Object.assign(this, { active: true, won: false, ended: false, rT: this.rng('pista' + d.day), rR: this.rng('mapa' + d.day) }); G.state = 'over'; startRun(); toast(GOALS[d.goal].name); hint(GOALS[d.goal].text(d.n)); },
   /* justo después de reiniciar el mundo y antes de generar la pista */
   prep() { if (!this.active) return; Boss.nextD = Events.nextD = Xmas.nextD = 1e9; this.gateMesh(); this.meta.position.z = -this.def.len; this.meta.visible = true; },
   stop() { this.active = false; if (this.meta) this.meta.visible = false; $('h-reto').hidden = true; scene.fog.near = 38; scene.fog.far = 138; },

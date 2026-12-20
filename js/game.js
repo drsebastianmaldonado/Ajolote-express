@@ -9,7 +9,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- Progreso guardado en este navegador ---------- */
 const SAVE_KEY = 'ajolote-expres-1';
-const save = { coins: 0, letters: 2, bubbles: 3, best: 0, bestDist: 0, runs: 0, skins: ['lotl'], skin: 'lotl', boards: ['ola'], board: 'ola', up: { iman: 0, doble: 0, papalote: 0, ranas: 0, reloj: 0, burbuja: 0 }, chest: { day: '', streak: 0 }, cards: [], canes: 0, chispas: 0, fuel: 0, boxes: [], pops: 0, daily: { day: '', done: false, best: 0, last: '', streak: 0 }, tot: {}, logros: {}, world: -1, town: {}, open: null, level: 1, done: [false, false, false], sound: true, music: true };
+const save = { coins: 0, letters: 2, bubbles: 3, best: 0, bestDist: 0, runs: 0, skins: ['lotl'], skin: 'lotl', boards: ['ola'], board: 'ola', up: { iman: 0, doble: 0, papalote: 0, ranas: 0, reloj: 0, burbuja: 0 }, chest: { day: '', streak: 0 }, cards: [], canes: 0, chispas: 0, fuel: 0, boxes: [], pops: 0, race: { best: 0, wins: 0, runs: 0 }, daily: { day: '', done: false, best: 0, last: '', streak: 0 }, tot: {}, logros: {}, world: -1, town: {}, open: null, level: 1, done: [false, false, false], sound: true, music: true };
 const FRESH = JSON.stringify(save), BACKUP_KEY = SAVE_KEY + '-respaldo'; // partida nueva y copia de la anterior
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) Object.assign(save, s, { up: { ...save.up, ...s.up } }); } catch (e) { /* sin almacenamiento */ }
 const store = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* sin almacenamiento */ } };
@@ -83,7 +83,7 @@ function coinArc(lane, d, v, base = 0) {
   for (let i = -2; i <= 2; i++) { const t = JUMP_V / GRAV + i * .115; coin(lane, d + i * .115 * v, base + .75 + JUMP_V * t - GRAV * t * t / 2); }
 }
 const ACC = (MAX_V - START_V) / RAMP_TIME;
-const speedAt = d => START_V + ACC * clamp((-START_V + Math.sqrt(START_V ** 2 + 2 * ACC * d)) / ACC, 0, RAMP_TIME);
+const speedAt = d => Race.active ? Race.V * 1.12 : START_V + ACC * clamp((-START_V + Math.sqrt(START_V ** 2 + 2 * ACC * d)) / ACC, 0, RAMP_TIME);
 const COMING = .7; // los barcos que vienen de frente avanzan al 70 % de tu velocidad
 const L3 = () => shuffle([-1, 0, 1]);
 const LEN = [9, 14, 20];
@@ -147,7 +147,7 @@ const PATTERNS = [
 function spawnTrack() {
   if (Events.hold || Rocket.busy()) return; if (Daily.active && Daily.in !== 'T') { Daily.run('T', spawnTrack); return; }
   while (!Boss.on && G.spawnD < Boss.nextD && G.spawnD < G.dist + VIEW) {
-    if (Daily.active) Daily.reseed(); if (Space.track()) continue; Rocket.place(); Caja.place(); Fork.place(); Xmas.place(); // a veces, un portal en un solo carril
+    if (Daily.active) Daily.reseed(); if (Space.track()) continue; Race.pad(); Rocket.place(); Caja.place(); Fork.place(); Xmas.place(); // a veces, un portal en un solo carril
     // reserva, una vez por etapa, el tramo de la mecánica especial de ese mundo
     const leg = Route.at(G.spawnD);
     if (!leg.m && !(leg.k && Mech.cur) && G.spawnD >= leg.a + 130) {
@@ -198,12 +198,12 @@ function resetWorld(fresh = true) {
 /* ---------- Comienzo, choque, final ---------- */
 let reviveTimer = 0, heronShow = 0, missionDone = [false, false, false];
 function startRun() {
-  Sound.init(); Sound.play('click'); if (Town.open) Town.leave(); resetWorld(G.state !== 'menu'); Daily.prep(); // desde el menú se empieza en el mundo que se está viendo
+  Sound.init(); Sound.play('click'); if (Town.open) Town.leave(); resetWorld(G.state !== 'menu'); Daily.prep(); Race.prep(); // desde el menú se empieza en el mundo que se está viendo
   Object.assign(G, { podium: false, best0: save.best, rec: false, state: 'play', time: 0, speed: START_V, score: 0, revives: 0, over: 0 });
   Object.assign(P, { lane: 0, x: 0, y: 0, vy: 0, ground: true, slide: 0, grace: 0, chase: 0, stumble: 0, flying: false, shield: 0, queued: 0 });
   for (const k in stats) stats[k] = 0; Logros.start(); for (const k in timers) timers[k] = 0;
   missionDone = save.done.slice(); heronShow = 2.6; Sound.play('heron');
-  if (save.runs < 2 && !Daily.active) { // las dos primeras carreras enseñan los controles
+  if (save.runs < 2 && !Daily.active && !Race.active) { // las dos primeras carreras enseñan los controles
     addObs('low0', -1, 44); addObs('low1', 0, 44); addObs('low0', 1, 44); coinArc(0, 44, 14);
     [-1, 0, 1].forEach(l => addObs('high0', l, 74)); coinLine(0, 70, 5, .5);
     addBarge(-1, 100, 9); addBarge(0, 100, 9); coinLine(1, 98, 7); G.spawnD = 128;
@@ -214,7 +214,7 @@ function startRun() {
 }
 function crash(caught) {
   if (G.state !== 'play') return;
-  if (Extra.save()) return;
+  if (Extra.save()) return; if (Race.active) { Race.bump(); return; }
   Logros.clean = false; if (Fork.cur) Fork.cur.clean = false; Combo.reset();
   if (P.shield > 0 && P.hits > 0) { P.hits--; Sound.play('pop'); hint('¡La tabla aguantó! Le queda un choque'); clearAhead(16); P.grace = 1.4; P.chase = 0; G.shake = .35; return; }
   if (P.shield > 0) { P.shield = 0; Sound.play('pop'); toast('¡Te salvó la tabla!'); parts.burst(P.x, P.y + .3, 0, [lin(Board.def.c1), lin(Board.def.c2)], 34, 6, .17, .9); clearAhead(16); P.grace = 1.4; P.chase = 0; G.shake = .35; return; }
@@ -321,8 +321,8 @@ function groundAt(y) {
   return g;
 }
 function step(dt) {
-  if (Rocket.step(dt)) return; // durante el despegue el mundo espera
-  G.time += dt; G.speed = (START_V + ACC * Math.min(RAMP_TIME, G.time)) * Daily.pace();
+  if (Rocket.step(dt) || Race.step(dt) || G.state !== 'play') return; // durante el despegue el mundo espera
+  G.time += dt; G.speed = Race.active ? Race.speed() : (START_V + ACC * Math.min(RAMP_TIME, G.time)) * Daily.pace();
   const move = G.speed * (P.stumble > 0 ? .8 : 1) * (P.flying && !P.air ? 1.25 : 1) * (P.turbo > 0 ? 1.4 : 1) * (Mech.snow() ? 1.12 : 1) * Fall.pace() * dt;
   G.dist += move; stats.dist = G.dist; G.score += move * 2 * mult();
   Boss.step(dt); Events.step(dt); Mech.step(dt); Xmas.step(dt); Space.step(dt); Fork.step(); Folks.step(dt); Daily.step(); if (G.state !== 'play') return;
@@ -433,7 +433,7 @@ function update(dt) {
     for (const o of obs) if (o.moving && !seenMoving.has(o) && rel(o) < 70) { seenMoving.add(o); Sound.play('horn'); if (save.runs < 6 && !hinted) { hinted = true; hint('¡Barco a la vista! Viene hacia ti'); } }
     ambience(dt);
     Sound.rate = 1 + (G.speed - START_V) / (MAX_V - START_V) * .22 + (Boss.on ? .1 : 0); Sound.rate *= 1 - .3 * Extra.k;
-    if (G.state === 'play') mode = P.down > 0 ? 'run' : P.flying ? Boss.under ? 'nada' : (Boss.land ? (P.y < 1.5 ? 'run' : 'glide') : 'fly') : P.slide > 0 ? 'slide' : Mech.swing ? 'fly' : Mech.snow() ? 'surf' : !P.ground ? 'jump' : P.shield > 0 ? 'surf' : 'run';
+    if (G.state === 'play') mode = Race.hold > .6 ? 'idle' : P.down > 0 ? 'run' : P.flying ? Boss.under ? 'nada' : (Boss.land ? (P.y < 1.5 ? 'run' : 'glide') : 'fly') : P.slide > 0 ? 'slide' : Mech.swing ? 'fly' : Mech.snow() ? 'surf' : !P.ground ? 'jump' : P.shield > 0 ? 'surf' : 'run';
   } else if (G.state === 'dead') {
     P.vy -= GRAV * .6 * dt; P.y = Math.max(groundAt(P.y), P.y + P.vy * dt); if ((G.over -= dt) <= 0) offerRevive();
   } else if (G.podium) { mode = 'fiesta'; if (G.state === 'record') Party.step(dt); }
@@ -493,7 +493,7 @@ function draw(dt, moved) {
 
   if (up > .01) { root.rotation.z = Math.PI * up - root.rotation.z * 0; blob.visible = up < .4; } else blob.visible = true;
   Mech.draw(dt); Party.draw(); Town.draw(dt); if (G.podium) heron.root.visible = false;
-  Boss.draw(dt, moved); Events.draw(dt); Xmas.draw(dt); Space.draw(dt); Rocket.draw(dt); Extra.draw(dt); Caja.draw(dt); Fork.draw(); Folks.draw(dt); Glow.draw(dt); Daily.frame(); Logros.frame(dt);
+  Boss.draw(dt, moved); Events.draw(dt); Xmas.draw(dt); Space.draw(dt); Rocket.draw(dt); Extra.draw(dt); Race.draw(dt); Caja.draw(dt); Fork.draw(); Folks.draw(dt); Glow.draw(dt); Daily.frame(); Logros.frame(dt);
 
   // flores y objetos
   let n = 0;
@@ -524,7 +524,7 @@ function draw(dt, moved) {
   camB.y = lerp(camB.y, CEIL - 4.5 - camY * .7, up); lookB.y = lerp(lookB.y, CEIL - 1.5 - camY * .8, up);
   camera.position.lerpVectors(camA, camB, k); camera.position.x += Math.sin(k * Math.PI) * 3.4; look.lerpVectors(lookA, lookB, k);
   G.shake = Math.max(0, G.shake - dt); if (!calm && G.shake > 0) { camera.position.x += rnd(-1, 1) * G.shake * .3; camera.position.y += rnd(-1, 1) * G.shake * .3; }
-  turboFov = damp(turboFov, !calm && (P.turbo > 0 || Mech.snow()) ? 11 : 0, 4, dt);
+  turboFov = damp(turboFov, !calm && (P.turbo > 0 || Race.boost > 0 || Mech.snow()) ? 11 : 0, 4, dt);
   const base = clamp(2 * Math.atan(Math.tan(.47) / asp) * 180 / Math.PI, 58, 80), fov = lerp(46, base + (calm ? 0 : (G.speed - START_V) * .42 + turboFov), k);
   if (Math.abs(camera.fov - fov) > .05) { camera.fov = fov; camera.updateProjectionMatrix(); }
   camera.lookAt(look); camera.rotateZ(camRoll); camera.updateMatrixWorld();
@@ -534,14 +534,14 @@ function draw(dt, moved) {
 
 /* ---------- Interfaz ---------- */
 const icon = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const VIEWS = ['menu', 'hud', 'pausa', 'over', 'revive', 'shop', 'misiones', 'ayuda', 'cofre', 'album', 'record', 'pueblo', 'abierto', 'reinicio', 'desafio', 'logros', 'cajas'];
+const VIEWS = ['menu', 'hud', 'pausa', 'over', 'revive', 'shop', 'misiones', 'ayuda', 'cofre', 'album', 'record', 'pueblo', 'abierto', 'reinicio', 'desafio', 'logros', 'cajas', 'carrera', 'llegada'];
 function show(v) {
   document.body.dataset.view = v; VIEWS.forEach(n => { $(n).hidden = n !== v; });
   if (v === 'menu') { $('b-cajas').hidden = !save.boxes.length; $('b-cajas').textContent = `Cajas (${save.boxes.length})`; $('m-best').textContent = fmt(save.best); $('m-coins').textContent = fmt(save.coins); $('m-letters').textContent = save.letters; $('m-mult').textContent = 'x' + baseMult(); $('b-pueblo').classList.toggle('aviso', Town.canBuy()); $('b-cofre').classList.toggle('aviso', Chest.ready()); $('b-desafio').classList.toggle('aviso', !Daily.done()); $('b-logros').classList.toggle('aviso', !!save.logroNuevo); }
   if (v !== 'pueblo' && v !== 'abierto' && Town.open) Town.leave();
   if (v === 'ayuda') $('b-recuperar').hidden = !backup();
   if (v === 'logros') Logros.draw();
-  if (v === 'desafio') Daily.draw();
+  if (v === 'desafio') Daily.draw(); if (v === 'carrera') Race.intro();
   if (v === 'cofre') Chest.draw(); if (v === 'album') Album.draw();
   if (v === 'shop') shopDraw();
   if (v === 'misiones') { missionList('q-list'); $('q-mult').textContent = `Tu multiplicador es x${baseMult()}. Completa las tres para subirlo a x${baseMult() + 1}.`; }
@@ -611,7 +611,7 @@ function pause() { if (G.state !== 'play') return; G.state = 'pause'; Sound.setM
 function resume() { if (G.state !== 'pause' || Upright.sideways() || Pause.count > 0) return; Pause.leave(); }
 function goOn() { G.state = 'play'; show('hud'); hud(true); Sound.setMusic(.5); }
 function toMenu() {
-  Daily.stop();
+  Daily.stop(); Race.stop();
   resetWorld(); Object.assign(P, { x: 0, y: 0, lane: 0, shield: 0, grace: 0, flying: false, slide: 0, ground: true, chase: 0 });
   G.podium = false; G.state = 'menu'; G.cam = 0; G.speed = START_V; wear(save.skin); show('menu'); Sound.setMusic(.28);
 }
@@ -632,7 +632,7 @@ const DO = {
   askreset() { show('reinicio'); },
   reset() { try { localStorage.setItem(BACKUP_KEY, JSON.stringify(save)); } catch (e) { /* sin almacenamiento */ } loadGame(FRESH); },
   restore() { const old = backup(); if (!old) return; try { localStorage.removeItem(BACKUP_KEY); } catch (e) { /* sin almacenamiento */ } loadGame(old); },
-  play() { Daily.stop(); startRun(); }, again() { Daily.active ? Daily.play() : startRun(); }, daily() { show('desafio'); }, dailygo() { Daily.play(); }, pause, resume, skip: finish, board: useBoard,
+  race() { show('carrera'); }, racego() { Race.play(); }, play() { Daily.stop(); Race.stop(); startRun(); }, again() { Race.active ? Race.play() : Daily.active ? Daily.play() : startRun(); }, daily() { show('desafio'); }, dailygo() { Daily.play(); }, pause, resume, skip: finish, board: useBoard,
   revive() { clearInterval(reviveTimer); revive(); },
   menu() { if (G.state === 'pause') { Pause.stop(); finish(true); } toMenu(); }, party() { G.state = 'over'; show('over'); },
   town() { if (G.state !== 'menu') toMenu(); Town.enter((Town.goal() || { z: 0 }).z); show('pueblo'); Town.ui(); }, townnext() { Town.go(1); }, townprev() { Town.go(-1); }, townbuy() { Town.buy(); }, giftwear() { save.skin = GIFT[Town.gift]; wear(save.skin); Town.guest = null; store(); Sound.play('buy'); $('n-usar').hidden = true; parts.burst(-3, 1.5, -3.5, C_PARTY, 30, 5); }, townback() { show('pueblo'); Town.ui(); }, towngo() { const z = Town.gift; Route.once = z; show('menu'); startRun(); },
@@ -645,7 +645,7 @@ const DO = {
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-do],[data-tab]'); if (!b) return; Sound.init();
-  if (!['play', 'again', 'dailygo'].includes(b.dataset.do)) Sound.play('click');
+  if (!['play', 'again', 'dailygo', 'racego'].includes(b.dataset.do)) Sound.play('click');
   if (G.state === 'menu' && !Sound.level) Sound.setMusic(.28);
   if (b.dataset.tab) { tab = b.dataset.tab; shopDraw(); } else { DO[b.dataset.do](); if (b.dataset.do === 'board') b.blur(); }
 });

@@ -157,7 +157,7 @@ const Rocket = {
     if (this.full()) { stats.coins += 5; return; } save.fuel++; store(); Sound.fuel(save.fuel); parts.burst(P.x, P.y + 1, -.3, C_GOLD, 18, 5, .12, .7); FX.wave(P.x, P.y + .9, G.dist, ORA, 4.5, .5, HALO);
     if (this.full()) { toast('¡Tanque lleno!'); hint('Busca el cohete: viene en un solo carril'); Sound.play('mission'); this.nextD = G.spawnD; } else toast(`Combustible ${save.fuel} de ${TANK}`);
   },
-  hud(force) { if (Daily.active !== this.off) { this.off = Daily.active; $('h-fuel').hidden = this.off; } if (!force && this.fuelShown === save.fuel) return; const up = save.fuel > this.fuelShown && this.fuelShown >= 0; this.fuelShown = save.fuel; const e = $('h-fuel'); e.setAttribute('aria-label', `Combustible: ${save.fuel} de ${TANK}`); e.classList.toggle('lleno', this.full()); e.querySelectorAll('i').forEach((c, i) => c.classList.toggle('on', i < save.fuel)); if (up) replay(e, 'pop'); },
+  hud(force) { if ((Daily.active || Race.active) !== this.off) { this.off = Daily.active || Race.active; $('h-fuel').hidden = this.off; } if (!force && this.fuelShown === save.fuel) return; const up = save.fuel > this.fuelShown && this.fuelShown >= 0; this.fuelShown = save.fuel; const e = $('h-fuel'); e.setAttribute('aria-label', `Combustible: ${save.fuel} de ${TANK}`); e.classList.toggle('lleno', this.full()); e.querySelectorAll('i').forEach((c, i) => c.classList.toggle('on', i < save.fuel)); if (up) replay(e, 'pop'); },
   step(dt) {
     if (this.t < 0) {
       const g = this.gate; if (!g) return false; const r = g.d - G.dist; if (Boss.on) { this.gate = null; this.nextD = G.dist + 500; return false; }
