@@ -13,7 +13,7 @@ const Gear = {
   /* filas de cajas con signo de pregunta, iguales para todos (se llama al generar la pista) */
   place() { const d = G.spawnD; if (!Race.active || d < this.next || d > Race.LEN - 160) return; for (const l of [-1, 0, 1]) { const m = Pool.get('o:cajaObjeto'); m.position.set(l * LANE, 1.05, -(d + 5)); this.boxes.push({ lane: l, d: d + 5, m, by: new Set() }); } this.next = d + rnd(170, 250); G.spawnD = d + 14; },
   button() { const e = $('b-item'); e.hidden = !Race.active; $('b-tabla').style.display = Race.active ? 'none' : ''; e.classList.toggle('lleno', !!this.mine); e.querySelector('use').setAttribute('href', '#i-' + (this.mine || 'duda')); e.setAttribute('aria-label', this.mine ? 'Tirar ' + GEAR[this.mine].n : 'Sin objeto'); },
-  pace() { return this.trap > 0 ? .42 : this.slip > 0 ? .55 : 1; },
+  pace() { return this.trap > 0 ? .6 : this.slip > 0 ? .55 : 1; },
   give() { if (this.mine) { stats.coins += 3; return; } this.mine = pick(GEARS); this.button(); replay($('b-item'), 'pop'); Sound.play('letter'); hint(`${GEAR[this.mine].n}: ${TOUCH ? 'toca el botón' : 'aprieta la tecla B'} para ${this.mine === 'cascara' ? 'dejarla atrás' : 'tirarla'}`); },
   /* a quién le va: el que está justo adelante; si no hay, el que viene pegado atrás */
   aim(d, not) { const all = [{ d: G.dist, me: 1 }, ...Race.bots.map(b => ({ d: b.d, b }))].filter(q => (q.me ? not !== null : q.b !== not) && !(q.b && q.b.done)), up = all.filter(q => q.d >= d && q.d - d < 150).sort((a, b) => a.d - b.d)[0], q = up || all.filter(x => d - x.d < 60).sort((a, b) => b.d - a.d)[0]; return q ? q.me ? null : q.b : undefined; },
@@ -21,15 +21,15 @@ const Gear = {
   /* from y to: null soy yo; si no, un rival */
   fire(type, from, to, tell) {
     const d = from ? from.d : G.dist, l = from ? from.lane : P.lane; if (type === 'cascara') this.peel(l, d - 3.2, from); else this.shots.push({ type, from, to, t: 0, m: Pool.get(type === 'tinta' ? 'o:gotaTinta' : 'o:cascara'), x: from ? from.x : P.x, y: 1.4, d }); if (type === 'burbuja') this.shots[this.shots.length - 1].m.visible = false;
-    if (!from || Math.abs(d - G.dist) < 40) Sound.play(type === 'cascara' ? 'land' : 'jump'); if (to === null && type !== 'cascara' && from) { toast(type === 'burbuja' ? '¡Burbuja!' : '¡Tinta!'); if (type === 'burbuja') hint('¡Salta para esquivarla!'); Sound.play('horn'); }
+    if (!from || Math.abs(d - G.dist) < 40) Sound.play(type === 'cascara' ? 'land' : 'jump'); if (to === null && type !== 'cascara' && from) { toast(type === 'burbuja' ? '¡Burbuja!' : '¡Tinta!'); if (type === 'burbuja') hint('¡Salta o agáchate para esquivarla!'); Sound.play('horn'); }
     if (tell && Race.online) Online.gear(type, from, to, l, d - 3.2);
   },
   peel(lane, d, owner) { if (this.peels.length > 14) { const o = this.peels.shift(); Pool.put(o.m); } const m = Pool.get('o:cascara'); m.position.set(lane * LANE, 0, -d); m.scale.setScalar(1.25); this.peels.push({ lane, d, owner, m, t: 0, by: new Set() }); },
   land(type, to) {
     if (to === null) {
-      if (Race.over || G.state !== 'play') return; if (type === 'tinta') { this.ink = 3.4; replay($('tinta'), 'va'); Sound.play('pop'); } else if (!P.ground && P.y > .5) { hint('¡La esquivaste!'); G.score += 100; Sound.play('letter'); return; } else if (timers.burbuja > 0) { timers.burbuja = 0; hint('¡Tu escudo aguantó!'); Sound.play('pop'); return; } else { this.trap = 1.35; Race.boost = 0; Sound.burble(); hint('¡Te atrapó una burbuja!'); } this.lastHit = Race.t; return;
+      if (Race.over || G.state !== 'play') return; if (type === 'tinta') { this.ink = 3.4; replay($('tinta'), 'va'); Sound.play('pop'); } else if (!P.ground && P.y > .3 || P.slide > 0) { hint('¡La esquivaste!'); G.score += 100; Sound.play('letter'); return; } else if (timers.burbuja > 0) { timers.burbuja = 0; hint('¡Tu escudo aguantó!'); Sound.play('pop'); return; } else { this.trap = .9; Race.boost = Math.min(Race.boost, .3); Sound.burble(); hint('¡Te atrapó una burbuja!'); } this.lastHit = Race.t; return;
     }
-    to.hurtT = type === 'tinta' ? 2.2 : 1.35; to.hurtBy = type; if (!(to instanceof Remote) || !to.live) { to.boost = 0; to.slow = Math.max(to.slow, type === 'tinta' ? 1.5 : 1.35); } if (Math.abs(to.d - G.dist) < 70) Sound.play('pop');
+    if (type === 'burbuja' && !(to instanceof Remote && to.live) && Math.random() < .3) { to.vy = JUMP_V; to.ground = false; return; } /* los bots también la esquivan a veces */ to.hurtT = type === 'tinta' ? 2.2 : type === 'burbuja' ? .9 : 1.35; to.hurtBy = type; if (!(to instanceof Remote) || !to.live) { to.boost = 0; to.slow = Math.max(to.slow, type === 'tinta' ? 1.5 : .9); } if (Math.abs(to.d - G.dist) < 70) Sound.play('pop');
   },
   step(dt) {
     if (!Race.active || Race.hold > 0) return; for (const k of ['ink', 'trap', 'slip']) this[k] = Math.max(0, this[k] - dt);
@@ -46,7 +46,7 @@ const Gear = {
     for (const o of this.peels) { const r = o.d - G.dist; if (r > -4 && r < 70) { o.m.rotation.y = t * .8; FX.add(o.lane * LANE, .1, -r, 2.4, 2.4, FLAT, RED, .55 + .3 * Math.sin(t * 10)); } }
     for (const s of this.shots) { const X = s.to ? s.to.x : P.x, D = s.to ? s.to.d : G.dist, Y = (s.to ? s.to.y : P.y) + 1, k = smooth(s.t), x = lerp(s.x, X, k), y = lerp(s.y, Y, k) + Math.sin(s.t * Math.PI) * 3, z = G.dist - lerp(s.d + (s.from ? 0 : G.speed * s.t * .5), D, k); if (s.type === 'tinta') { s.m.position.set(x, y, z - G.dist); s.m.rotation.set(t * 7, t * 5, 0); FX.glow(x, y, z, 2, VIO, .6); } else { this.shell(x, y, z, .7 + Math.sin(t * 12) * .06); FX.glow(x, y, z, 2.2, CYA, .6); } if (Math.random() < .5) parts.emit(x, y, z, rnd(-1, 1), rnd(-1, 1), rnd(0, 2), s.type === 'tinta' ? lin('#3d2780') : lin('#bff8ff'), rnd(.06, .13), .5, 3); }
     if (this.trap > 0) { this.shell(P.x, P.y + 1.1, 0, 1.35); lotl.root.position.y += .25 + Math.sin(t * 5) * .12; lotl.root.rotation.z = Math.sin(t * 6) * .25; } if (this.slip > 0) { lotl.root.rotation.y += (1 - this.slip / .95) * TAU * 2; lotl.root.rotation.z = .35; }
-    for (const b of Race.bots) if (b.hurtT > 0) { const r = b.d - G.dist, R = b.L.root; if (b.hurtBy === 'burbuja') { this.shell(b.x, b.y + 1.1, -r, 1.35); R.position.y += .25; } else if (b.hurtBy === 'cascara') R.rotation.y += (1 - b.hurtT / .9) * TAU * 2; else if (Math.random() < .5 && r < 60) parts.emit(b.x + rnd(-.5, .5), b.y + rnd(1, 2), -r, rnd(-1, 1), rnd(0, 2), 0, lin('#3d2780'), rnd(.08, .18), .7, 4); }
+    for (const b of Race.bots) if (b.hurtT > 0) { const r = b.d - G.dist, R = b.L.root; if (b.hurtBy === 'burbuja') { this.shell(b.x, b.y + 1.1, -r, 1.25); R.position.y += .25; } else if (b.hurtBy === 'cascara') R.rotation.y += (1 - b.hurtT / .9) * TAU * 2; else if (Math.random() < .5 && r < 60) parts.emit(b.x + rnd(-.5, .5), b.y + rnd(1, 2), -r, rnd(-1, 1), rnd(0, 2), 0, lin('#3d2780'), rnd(.08, .18), .7, 4); }
     for (let i = this.used; i < this.shells.length; i++) this.shells[i].visible = false; this.used = 0;
   },
   used: 0,
