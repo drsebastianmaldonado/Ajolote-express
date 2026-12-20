@@ -464,7 +464,8 @@ function draw(dt, moved) {
   applyPalette(palFor(leg.z, leg.time), palFor(nx.z, nx.time), tz); Glow.set(leg, nx, tz); Boss.weather(dt);
   U.uBend.value.x = damp(U.uBend.value.x, G.cam > .5 && !calm ? Math.sin(G.dist * .0042) * .00052 : 0, 2, dt);
 
-  fill.intensity = Mech.flip > .05 ? .8 * Mech.flip : Boss.on ? .75 : .62 * (1 - G.cam); fill.position.set(Boss.on ? 1 : 3, Mech.flip > .05 ? -2 : 4, Boss.on || Mech.flip > .05 ? 9 : -8);
+  const caveUp = Caja.show ? 0 : Mech.flip; // al abrir cajas no importa si la carrera terminó por el techo de la cueva
+  fill.intensity = caveUp > .05 ? .8 * caveUp : Boss.on ? .75 : .62 * (1 - G.cam); fill.position.set(Boss.on ? 1 : 3, caveUp > .05 ? -2 : 4, Boss.on || caveUp > .05 ? 9 : -8);
 
   // personaje
   const face = G.state === 'menu' || G.podium, up = Mech.flip;
@@ -524,7 +525,7 @@ function draw(dt, moved) {
   Boss.cam(camB, lookB); Rocket.cam(camB, lookB); Caja.cam(camB, lookB);
   // nieve: cámara más alta y atrás, que sube lo mismo que la pista; cueva: vista en espejo desde abajo
   snowCam = damp(snowCam, Mech.snow() ? 1 : 0, 2.6, dt); camB.y += snowCam * (camY * .18 + 2.3); camB.z += snowCam * 1.3; lookB.y += snowCam * (camY * .1 - .9); lookB.z -= snowCam * 5;
-  camB.y = lerp(camB.y, CEIL - 4.5 - camY * .7, up); lookB.y = lerp(lookB.y, CEIL - 1.5 - camY * .8, up);
+  camB.y = lerp(camB.y, CEIL - 4.5 - camY * .7, caveUp); lookB.y = lerp(lookB.y, CEIL - 1.5 - camY * .8, caveUp);
   camera.position.lerpVectors(camA, camB, k); camera.position.x += Math.sin(k * Math.PI) * 3.4; look.lerpVectors(lookA, lookB, k);
   G.shake = Math.max(0, G.shake - dt); if (!calm && G.shake > 0) { camera.position.x += rnd(-1, 1) * G.shake * .3; camera.position.y += rnd(-1, 1) * G.shake * .3; }
   turboFov = damp(turboFov, !calm && (P.turbo > 0 || Race.boost > 0 || Mech.snow()) ? 11 : 0, 4, dt);

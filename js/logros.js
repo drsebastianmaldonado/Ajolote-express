@@ -1,6 +1,6 @@
 'use strict';
-/* Logros: medallas de bronce, plata y oro, y hazañas únicas. Se cobran solos.
-   save.logros guarda el nivel ganado de cada uno y save.tot los totales de todas las carreras. */
+/* Logros: medallas de bronce, plata y oro, y hazañas únicas. El premio se reclama con un botón en la pantalla de Logros.
+   save.logros guarda el nivel ganado de cada uno, save.cobrados cuántos niveles ya se cobraron y save.tot los totales de todas las carreras. */
 const tot = k => (save.tot[k] || 0) + (Logros.live ? stats[k] || 0 : 0);
 const LOGROS = [
   { id: 'dist', name: 'Cartero incansable', text: n => `Recorre ${fmt(n)} metros en total`, lv: [5000, 25000, 100000], val: () => tot('dist') },
@@ -51,28 +51,35 @@ const Logros = {
   medal(l, n) { return n <= 0 ? 'nada' : l.lv.length > 1 ? MEDAL[n - 1] : 'oro'; },
   count() { return LOGROS.reduce((a, l) => a + Math.min(l.lv.length, save.logros[l.id] || 0), 0); },
   all: LOGROS.reduce((a, l) => a + l.lv.length, 0),
-  init() { if (!save.tot.dist && save.runs > 0) save.tot.dist = save.bestDist; this.check(); }, // quien ya jugaba conserva lo que se puede saber
+  init() { if (!save.tot.dist && save.runs > 0) save.tot.dist = save.bestDist; if (!save.cobrados) { save.cobrados = { ...save.logros }; store(); } this.check(); }, // lo ganado antes de esta versión ya se había cobrado solo
+  /* premio que espera en un logro: los niveles ganados que todavía no se reclamaron */
+  owed(l) { const has = Math.min(l.lv.length, save.logros[l.id] || 0); let p = 0; for (let i = (save.cobrados || {})[l.id] || 0; i < has; i++) p += this.pay(l, i); return p; },
+  pending() { return LOGROS.reduce((a, l) => a + (this.owed(l) ? 1 : 0), 0); },
+  claim(id) { const list = id ? LOGROS.filter(l => l.id === id) : LOGROS; let p = 0; save.cobrados = save.cobrados || {}; for (const l of list) { const n = this.owed(l); if (!n) continue; p += n; save.cobrados[l.id] = Math.min(l.lv.length, save.logros[l.id] || 0); } if (!p) return; save.coins += p; store(); Sound.play('buy'); Sound.play('coin'); this.draw(); const m = $('l-msg'); m.innerHTML = `¡Cobraste ${icon('flor')}${fmt(p)}! Ahora tienes ${fmt(save.coins)} flores`; replay(m, 'pop'); }, // quien ya jugaba conserva lo que se puede saber
   start() { this.live = true; this.near = 0; this.news = []; },
   /* al terminar la carrera, sus números pasan a los totales una sola vez */
-  finish() { this.check(); if (this.live) { this.live = false; for (const k of ['dist', 'coins', 'jumps', 'slides', 'powers', 'bosses', 'garza', 'carpa', 'limpia', 'rayo', 'patos', 'villa', 'feria', 'dificil', 'vecinos', 'tormenta', 'melodia', 'terrazas', 'mina', 'luna', 'constela', 'agujero']) save.tot[k] = Math.floor((save.tot[k] || 0) + (stats[k] || 0)); } const e = $('r-logros'); e.hidden = !this.news.length; e.textContent = this.news.length ? (this.news.length > 1 ? 'Logros nuevos: ' : 'Logro nuevo: ') + this.news.join(', ') : ''; },
+  finish() { this.check(); if (this.live) { this.live = false; for (const k of ['dist', 'coins', 'jumps', 'slides', 'powers', 'bosses', 'garza', 'carpa', 'limpia', 'rayo', 'patos', 'villa', 'feria', 'dificil', 'vecinos', 'tormenta', 'melodia', 'terrazas', 'mina', 'luna', 'constela', 'agujero']) save.tot[k] = Math.floor((save.tot[k] || 0) + (stats[k] || 0)); } const e = $('r-logros'); e.hidden = !this.news.length; e.textContent = this.news.length ? (this.news.length > 1 ? 'Logros nuevos: ' : 'Logro nuevo: ') + this.news.join(', ') + '. Reclama el premio en Logros' : ''; },
   check() {
     let won = 0, got = 0;
-    for (const l of LOGROS) { let n = save.logros[l.id] || 0; const v = l.val(); while (n < l.lv.length && v >= l.lv[n]) { const p = this.pay(l, n); n++; save.logros[l.id] = n; save.coins += p; got += p; won++; this.news.push(l.name); this.queue.push([l.name, l.text(l.lv[n - 1]), p, this.medal(l, n)]); } }
-    if (!won) return; save.logroNuevo = true; store(); if (this.queue.length > 3) { const p = this.queue.reduce((a, q) => a + q[2], 0); this.queue = [[`${this.queue.length} logros nuevos`, 'Míralos en el menú, en Logros', p, 'oro']]; }
+    for (const l of LOGROS) { let n = save.logros[l.id] || 0; const v = l.val(); while (n < l.lv.length && v >= l.lv[n]) { const p = this.pay(l, n); n++; save.logros[l.id] = n; got += p; won++; this.news.push(l.name); this.queue.push([l.name, l.text(l.lv[n - 1]), p, this.medal(l, n)]); } }
+    if (!won) return; save.logroNuevo = true; store(); if (this.queue.length > 3) { const p = this.queue.reduce((a, q) => a + q[2], 0); this.queue = [[`${this.queue.length} logros nuevos`, 'Reclama sus premios en Logros', p, 'oro']]; }
     if (document.body.dataset.view === 'menu') show('menu');
   },
   frame(dt) {
     if ((this.tick -= dt) <= 0) { this.tick = .5; this.check(); }
     if (this.busy > 0) { if ((this.busy -= dt) <= 0) $('medalla').classList.remove('va'); return; }
     if (!this.queue.length || Boss.on || this.live && G.state !== 'play') return; // en plena pelea espera, para no tapar nada
-    const [name, text, p, m] = this.queue.shift(), e = $('medalla'); e.innerHTML = `<svg class="${m}" aria-hidden="true"><use href="#i-medalla"/></svg><div><b>${name}</b><span>${text}</span></div><em>${icon('flor')}${p}</em>`; replay(e, 'va'); this.busy = 3.2; Sound.play('mission');
+    const [name, text, p, m] = this.queue.shift(), e = $('medalla'); e.innerHTML = `<svg class="${m}" aria-hidden="true"><use href="#i-medalla"/></svg><div><b>${name}</b><span>${text}</span></div><em>${icon('flor')}${p}<small>Reclámalo en Logros</small></em>`; replay(e, 'va'); this.busy = 3.2; Sound.play('mission');
   },
   draw() {
     this.queue = []; this.busy = 0; $('medalla').classList.remove('va'); // aquí ya se ven todos
-    const n = this.count(); $('l-num').textContent = `${n} de ${this.all} medallas`; $('l-barra').style.transform = `scaleX(${n / this.all})`; save.logroNuevo = false; store();
-    $('l-list').innerHTML = LOGROS.map(l => { const has = Math.min(l.lv.length, save.logros[l.id] || 0), full = has >= l.lv.length, goal = l.lv[Math.min(has, l.lv.length - 1)], v = full ? goal : Math.min(goal, Math.floor(l.val())); return `<li class="${full ? 'ok' : ''}"><svg class="${this.medal(l, has)}" aria-hidden="true"><use href="#i-medalla"/></svg><div><b>${l.secret && !full ? 'Logro secreto' : l.name}</b><small>${l.secret && !full ? l.secret : l.text(goal)}</small>${full ? '' : `<i><u style="transform:scaleX(${(v / goal).toFixed(3)})"></u></i>`}</div><span>${full ? 'Completo' : `${icon('flor')}${this.pay(l, has)}${goal > 1 ? `<small>${fmt(v)}/${fmt(goal)}</small>` : ''}`}</span></li>`; }).join('');
+    const n = this.count(), w = this.pending(), tot = LOGROS.reduce((a, l) => a + this.owed(l), 0); $('l-num').textContent = `${n} de ${this.all} medallas`; $('l-todo').hidden = w < 2; $('l-todo').innerHTML = `Reclamar todo ${icon('flor')}${fmt(tot)}`; $('l-msg').textContent = w ? 'Toca Reclamar para cobrar tus flores' : ''; $('l-barra').style.transform = `scaleX(${n / this.all})`; save.logroNuevo = false; store();
+    $('l-list').innerHTML = LOGROS.map(l => { const has = Math.min(l.lv.length, save.logros[l.id] || 0), full = has >= l.lv.length, goal = l.lv[Math.min(has, l.lv.length - 1)], v = full ? goal : Math.min(goal, Math.floor(l.val())); const due = this.owed(l); return `<li class="${full && !due ? 'ok' : ''}${due ? ' cobrar' : ''}"><svg class="${this.medal(l, has)}" aria-hidden="true"><use href="#i-medalla"/></svg><div><b>${l.secret && !full ? 'Logro secreto' : l.name}</b><small>${l.secret && !full ? l.secret : l.text(goal)}</small>${full ? '' : `<i><u style="transform:scaleX(${(v / goal).toFixed(3)})"></u></i>`}</div>${due ? `<button class="main reclamar" data-claim="${l.id}">Reclamar ${icon('flor')}${fmt(due)}</button>` : `<span>${full ? 'Completo' : `${icon('flor')}${this.pay(l, has)}${goal > 1 ? `<small>${fmt(v)}/${fmt(goal)}</small>` : ''}`}</span>`}</li>`; }).join('');
   }
 };
+
+$('l-list').addEventListener('click', e => { const b = e.target.closest('[data-claim]'); if (!b) return; Sound.init(); Logros.claim(b.dataset.claim); });
+$('l-todo').addEventListener('click', () => { Sound.init(); Logros.claim(); });
 
 /* ---------- Lo que hay que mirar en el resto del juego ---------- */
 { const { start, defeat, close } = Boss;
