@@ -24,8 +24,14 @@ Funciona en el navegador, en computadora y en celular (parado). No hay que insta
 
 El avance se guarda en el navegador de cada persona.
 
+## Instalarlo en el celular
+
+En Android, abrí la página en Chrome y tocá **Instalar app** (o menú ⋮ → **Agregar a la pantalla principal** → **Instalar**). Queda con su ícono y se juega sin internet después de abrirlo una vez con conexión.
+
+En iPhone, abrí la página en Safari → **Compartir** → **Agregar a inicio**.
+
 ## Cómo está hecho
 
-HTML, CSS y JavaScript, sin pasos de compilación. Los gráficos se generan por código con [Three.js](https://threejs.org) r128 y el sonido se sintetiza con Web Audio.
+HTML, CSS y JavaScript, sin pasos de compilación. Es una app web instalable: `manifest.webmanifest` y los íconos de `icons/` la dejan instalar, y `sw.js` guarda todo para jugar sin conexión (al cambiar el juego, subir `VERSION` en `sw.js`). Los gráficos se generan por código con [Three.js](https://threejs.org) r128 y el sonido se sintetiza con Web Audio.
 
 Para probarlo en tu computadora, sirve la carpeta con cualquier servidor local y abre `index.html`.

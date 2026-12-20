@@ -1,0 +1,96 @@
+'use strict';
+/* Ajolote Exprés sin conexión: guarda el juego entero en el celular.
+   Al publicar cambios en el juego, subir VERSION para que los celulares bajen la versión nueva. */
+const VERSION = 'ajolote-v1';
+const LOCAL = [
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'css/style.css',
+  'js/engine.js',
+  'js/movil.js',
+  'js/models.js',
+  'js/characters.js',
+  'js/maps.js',
+  'js/boats.js',
+  'js/post.js',
+  'js/boss.js',
+  'js/boards.js',
+  'js/audio.js',
+  'js/worlds.js',
+  'js/extras.js',
+  'js/mechs.js',
+  'js/mechfx.js',
+  'js/tracks.js',
+  'js/bossfx.js',
+  'js/bossplus.js',
+  'js/caida.js',
+  'js/carpa.js',
+  'js/carpafx.js',
+  'js/town.js',
+  'js/townfx.js',
+  'js/navidad.js',
+  'js/reto.js',
+  'js/feria.js',
+  'js/premium.js',
+  'js/logros.js',
+  'js/game.js',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable-192.png',
+  'icons/icon-maskable-512.png',
+  'icons/apple-touch-icon.png',
+  'icons/favicon-32.png'
+];
+const REMOTE = [
+  'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+  'https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Chango&display=swap'
+];
+
+self.addEventListener('install', e => {
+  e.waitUntil((async () => {
+    const c = await caches.open(VERSION);
+    await c.addAll(LOCAL);
+    // motor 3D y letras: si fallan, se guardan la primera vez que se usen
+    await Promise.all(REMOTE.map(async u => {
+      try {
+        const r = await fetch(u, { mode: 'cors' });
+        if (!r.ok) return;
+        await c.put(u, r.clone());
+        if (u.includes('fonts.googleapis')) {
+          const css = await r.text();
+          const fonts = [...css.matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g)].map(m => m[1]);
+          await Promise.all(fonts.map(f => fetch(f, { mode: 'cors' }).then(fr => fr.ok && c.put(f, fr)).catch(() => {})));
+        }
+      } catch (err) { /* sin conexión al instalar */ }
+    }));
+    self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k !== VERSION) await caches.delete(k);
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  const mine = url.origin === location.origin;
+  const extra = /^(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/.test(url.hostname);
+  if (!mine && !extra) return;
+  e.respondWith((async () => {
+    const c = await caches.open(VERSION);
+    const key = req.mode === 'navigate' ? './' : req;
+    const hit = await c.match(key, { ignoreSearch: mine, ignoreVary: true });
+    const net = fetch(req).then(r => {
+      if (r && (r.ok || r.type === 'opaque')) c.put(key, r.clone());
+      return r;
+    }).catch(() => null);
+    if (hit) { e.waitUntil(net); return hit; } // juega al instante y se actualiza por detrás
+    return (await net) || (await c.match('index.html', { ignoreVary: true })) || Response.error();
+  })());
+});

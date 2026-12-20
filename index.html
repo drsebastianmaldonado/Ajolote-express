@@ -5,6 +5,15 @@
 <title>Ajolote Exprés</title>
 <meta name="claude:search" content="Juego 3D de correr sin fin (endless runner) de tres carriles. Un ajolote cartero corre sobre el agua de unos canales, esquiva barcos, algunos que vienen de frente, salta, se desliza, recoge flores y huye de una garza, a la que enfrenta en peleas. Tiene potenciadores, tablas de surf, misiones, tienda, personajes siete mundos, eventos sorpresa, cofre diario y álbum de postales. Se juega con teclado o deslizando el dedo.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#23173f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ajolote">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Chango&display=swap">
 <link rel="stylesheet" href="css/style.css">
@@ -237,5 +246,9 @@ addEventListener('error', () => {
 <script src="js/premium.js"></script>
 <script src="js/logros.js"></script>
 <script src="js/game.js"></script>
+<script>
+/* App instalable: guarda el juego para jugar sin internet */
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
 </body>
 </html>
