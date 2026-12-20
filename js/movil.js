@@ -19,7 +19,7 @@ const Full = {
 /* En celulares y tabletas se juega parado: acostado se pausa y pide girarlo */
 const Upright = {
   sideways() { const o = screen.orientation; return TOUCH && (o && o.type ? o.type.startsWith('landscape') : innerWidth > innerHeight); },
-  check() { const bad = this.sideways(); $('girar').hidden = !bad; if (bad) pause(); }
+  check() { if (!document.body.classList.contains('ready')) return; const bad = this.sideways(); $('girar').hidden = !bad; if (bad) pause(); }
 };
 for (const n of ['resize', 'orientationchange']) addEventListener(n, () => Upright.check());
 if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', () => Upright.check());

@@ -501,6 +501,7 @@ function draw(dt, moved) {
   }
   coinMesh.count = n; coinMesh.instanceMatrix.needsUpdate = true;
   for (const o of items) { o.m.position.set(o.x, o.y + Math.sin(G.t * 3) * .14, -o.d); o.m.rotation.y = G.t * 2.4; o.m.scale.setScalar(1.15); o.m.visible = o.d - G.dist > -1.2; }
+  Marker.draw();
   parts.update(dt, moved); ripples.update(dt, moved);
 
   // cámara: del retrato del menú a la vista de carrera
