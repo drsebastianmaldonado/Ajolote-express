@@ -67,6 +67,7 @@ const warnMat = () => new T.ShaderMaterial({ transparent: true, depthWrite: fals
     float bar(float d, float w){ return 1.0 - smoothstep(w, w + 0.035, abs(d)); }
     void main(){ float x = u.x * 2.0 - 1.0, e = smoothstep(0.8, 0.9, abs(x)) * (1.0 - smoothstep(0.96, 1.0, abs(x))); float cell = u.y * 5.0, y = fract(cell) * 2.0 - 1.0, s;
       if (m < 0.5) s = max(bar(y - x * 0.9, 0.17), bar(y + x * 0.9, 0.17)) * step(abs(x), 0.62) * step(abs(y), 0.62);
+      else if (m > 2.5) s = bar(length(vec2(x, y * 1.6)) - 0.46, 0.13); // círculos: ponte aquí
       else { float dir = m < 1.5 ? 1.0 : -1.0; float yy = fract(cell - dir * uTime * 2.4) * 2.0 - 1.0; s = bar(yy * dir + abs(x) * 0.85 - 0.25, 0.2) * step(abs(x), 0.7); }
       float sweep = smoothstep(1.0 - p - 0.04, 1.0 - p, u.y), edge = exp(-abs(u.y - (1.0 - p)) * 26.0), puls = 0.72 + 0.28 * sin(uTime * 22.0); float a = 0.16 + sweep * 0.26 + s * 0.8 * puls + e * 0.95 + edge * 0.9; a *= smoothstep(0.0, 0.05, u.y) * smoothstep(1.0, 0.93, u.y);
       gl_FragColor = vec4(mix(c, vec3(1.0), s * 0.35 + edge * 0.7), min(a, 0.95)); }` });
