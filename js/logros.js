@@ -14,7 +14,9 @@ const LOGROS = [
   { id: 'pueblo', name: 'Arquitecto', text: n => n === 1 ? 'Termina una construcción del pueblo' : `Termina ${n} construcciones del pueblo`, lv: [1, 3, 7], val: () => Town.finished() },
   { id: 'amigos', name: 'Gran familia', text: n => `Ten ${n} ajolotes`, lv: [3, 6, 10], val: () => save.skins.length },
   { id: 'retos', name: 'Puntual como el correo', text: n => n === 1 ? 'Completa un desafío diario' : `Completa ${n} desafíos diarios`, lv: [1, 7, 30], val: () => save.tot.retos || 0 },
+  { id: 'caminos', name: 'Por el lado difícil', text: n => n === 1 ? 'Termina un camino difícil' : `Termina ${n} caminos difíciles`, lv: [1, 10, 40], val: () => tot('dificil') },
   // hazañas
+  { id: 'vecinos', name: 'Querido por todos', text: () => 'Haz que los vecinos te tiren flores', lv: [1], val: () => tot('vecinos') },
   { id: 'garza', name: 'Plumas al viento', text: () => 'Véncele a Doña Zancuda', lv: [1], val: () => tot('garza') },
   { id: 'carpa', name: 'Pez fuera del agua', text: () => 'Véncele a Don Bigotes', lv: [1], val: () => tot('carpa') },
   { id: 'impecable', name: 'Intocable', text: () => 'Gana una pelea sin que te toquen', lv: [1], pay: 500, val: () => tot('limpia') },
@@ -40,7 +42,7 @@ const Logros = {
   init() { if (!save.tot.dist && save.runs > 0) save.tot.dist = save.bestDist; this.check(); }, // quien ya jugaba conserva lo que se puede saber
   start() { this.live = true; this.near = 0; this.news = []; },
   /* al terminar la carrera, sus números pasan a los totales una sola vez */
-  finish() { this.check(); if (this.live) { this.live = false; for (const k of ['dist', 'coins', 'jumps', 'slides', 'powers', 'bosses', 'garza', 'carpa', 'limpia', 'rayo', 'patos', 'villa', 'feria']) save.tot[k] = Math.floor((save.tot[k] || 0) + (stats[k] || 0)); } const e = $('r-logros'); e.hidden = !this.news.length; e.textContent = this.news.length ? (this.news.length > 1 ? 'Logros nuevos: ' : 'Logro nuevo: ') + this.news.join(', ') : ''; },
+  finish() { this.check(); if (this.live) { this.live = false; for (const k of ['dist', 'coins', 'jumps', 'slides', 'powers', 'bosses', 'garza', 'carpa', 'limpia', 'rayo', 'patos', 'villa', 'feria', 'dificil', 'vecinos']) save.tot[k] = Math.floor((save.tot[k] || 0) + (stats[k] || 0)); } const e = $('r-logros'); e.hidden = !this.news.length; e.textContent = this.news.length ? (this.news.length > 1 ? 'Logros nuevos: ' : 'Logro nuevo: ') + this.news.join(', ') : ''; },
   check() {
     let won = 0, got = 0;
     for (const l of LOGROS) { let n = save.logros[l.id] || 0; const v = l.val(); while (n < l.lv.length && v >= l.lv[n]) { const p = this.pay(l, n); n++; save.logros[l.id] = n; save.coins += p; got += p; won++; this.news.push(l.name); this.queue.push([l.name, l.text(l.lv[n - 1]), p, this.medal(l, n)]); } }

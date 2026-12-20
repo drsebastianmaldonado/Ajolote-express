@@ -146,7 +146,7 @@ const PATTERNS = [
 function spawnTrack() {
   if (Events.hold) return; if (Daily.active && Daily.in !== 'T') { Daily.run('T', spawnTrack); return; }
   while (!Boss.on && G.spawnD < Boss.nextD && G.spawnD < G.dist + VIEW) {
-    if (Daily.active) Daily.reseed(); Xmas.place(); // a veces, un portal en un solo carril
+    if (Daily.active) Daily.reseed(); Fork.place(); Xmas.place(); // a veces, un portal en un solo carril
     // reserva, una vez por etapa, el tramo de la mecánica especial de ese mundo
     const leg = Route.at(G.spawnD);
     if (!leg.m && G.spawnD >= leg.a + 130) {
@@ -188,7 +188,7 @@ function resetWorld(fresh = true) {
   if (fresh) Route.reset(); Mech.clear();
   obs.forEach(freeObs); [items, scn, banks].forEach(a => a.forEach(o => Pool.put(o.m)));
   obs = []; coins = []; items = []; scn = []; banks = []; hints = [];
-  Boss.reset(); Events.reset(); Combo.reset(); Xmas.reset();
+  Boss.reset(); Events.reset(); Combo.reset(); Xmas.reset(); Fork.reset(); Folks.reset();
   G.dist = 0; G.zone = zoneAt(0); G.spawnD = 52; G.powerD = 190; G.letterD = 420; bankD = -120;
   sides = [{ k: 1, d: -70, i: 0 }, { k: -1, d: -68, i: 4 }, { k: 1, d: -80, i: 0, far: 1 }, { k: -1, d: -80, i: 2, far: 1 }, { k: 1, d: -110, i: 0, hill: 1 }, { k: -1, d: -100, i: 0, hill: 1 }, { over: 1, d: 26, i: 0 }];
   spawnScenery();
@@ -213,7 +213,7 @@ function startRun() {
 }
 function crash(caught) {
   if (G.state !== 'play') return;
-  Logros.clean = false; Combo.reset();
+  Logros.clean = false; if (Fork.cur) Fork.cur.clean = false; Combo.reset();
   if (P.shield > 0 && P.hits > 0) { P.hits--; Sound.play('pop'); hint('¡La tabla aguantó! Le queda un choque'); clearAhead(16); P.grace = 1.4; P.chase = 0; G.shake = .35; return; }
   if (P.shield > 0) { P.shield = 0; Sound.play('pop'); toast('¡Te salvó la tabla!'); parts.burst(P.x, P.y + .3, 0, [lin(Board.def.c1), lin(Board.def.c2)], 34, 6, .17, .9); clearAhead(16); P.grace = 1.4; P.chase = 0; G.shake = .35; return; }
   if (P.air) { P.air = P.flying = false; }
@@ -266,7 +266,7 @@ function finish(quiet) {
 /* ---------- Controles ---------- */
 function act(a) {
   if (G.state !== 'play' || P.down > 0 || Mech.doTrick(a)) return;
-  if (a === 'left' || a === 'right') { const n = clamp(P.lane + (a === 'left' ? -1 : 1), -1, 1); if (n !== P.lane) { P.lane = n; Sound.play('lane'); } }
+  if (a === 'left' || a === 'right') { const n = clamp(P.lane + (a === 'left' ? -1 : 1), -1, 1); if (n === 0 && Fork.wall()) { Sound.play('no'); return; } if (n !== P.lane) { P.lane = n; Sound.play('lane'); } }
   else if (P.air && (a === 'up' || a === 'down')) { const r = a === 'up' ? 1 : 0; if (r !== P.row && !Boss.land) { P.row = r; Sound.play('lane'); } }
   else if (a === 'up') { if (P.ground) jump(); else P.queued = .16; }
   else if (a === 'down' && !P.flying) { if (!P.ground) P.vy = -26; P.slide = .68; P.queued = 0; stats.slides++; Sound.play('slide'); }
@@ -321,7 +321,7 @@ function step(dt) {
   G.time += dt; G.speed = (START_V + ACC * Math.min(RAMP_TIME, G.time)) * Daily.pace();
   const move = G.speed * (P.stumble > 0 ? .8 : 1) * (P.flying && !P.air ? 1.25 : 1) * (P.turbo > 0 ? 1.4 : 1) * (Mech.snow() ? 1.12 : 1) * Fall.pace() * dt;
   G.dist += move; stats.dist = G.dist; G.score += move * 2 * mult();
-  Boss.step(dt); Events.step(dt); Mech.step(dt); Xmas.step(dt); Daily.step(); if (G.state !== 'play') return;
+  Boss.step(dt); Events.step(dt); Mech.step(dt); Xmas.step(dt); Fork.step(); Folks.step(dt); Daily.step(); if (G.state !== 'play') return;
   const mx = (15 + G.speed * .25) * dt; P.x += clamp(P.lane * LANE - P.x, -mx, mx);
   for (const k of ['grace', 'chase', 'stumble', 'queued', 'shield', 'slide']) if (P[k] > 0) P[k] = Math.max(0, P[k] - dt);
   for (const k in timers) if (timers[k] > 0 && (timers[k] -= dt) <= 0) { timers[k] = 0; if (k === 'papalote') { P.flying = false; P.vy = 0; P.ground = false; P.grace = 2.4; } }
@@ -381,7 +381,7 @@ function collect(dt) {
   for (let i = coins.length - 1; i >= 0; i--) {
     const c = coins[i], z = c.d - G.dist;
     if (z < -4) { coins.splice(i, 1); continue; }
-    if (z > 22) continue;
+    if (z > 22 || c.arc > .12) continue;
     if (Math.abs(c.y - py) < 5 && (mag && z < 17 || z < 7 && boardOn('iman'))) c.f = 1;
     if (c.f) { const k = 1 - Math.exp(-13 * dt); c.x += (P.x - c.x) * k; c.y += (py - c.y) * k; c.d += (G.dist - c.d) * k; }
     if (Math.abs(c.d - G.dist) < .95 && Math.abs(c.x - P.x) < 1 && Math.abs(c.y - py) < 1.15) {
@@ -489,14 +489,15 @@ function draw(dt, moved) {
 
   if (up > .01) { root.rotation.z = Math.PI * up - root.rotation.z * 0; blob.visible = up < .4; } else blob.visible = true;
   Mech.draw(dt); Party.draw(); Town.draw(dt); if (G.podium) heron.root.visible = false;
-  Boss.draw(dt, moved); Events.draw(dt); Xmas.draw(dt); Daily.frame(); Logros.frame(dt);
+  Boss.draw(dt, moved); Events.draw(dt); Xmas.draw(dt); Fork.draw(); Folks.draw(dt); Daily.frame(); Logros.frame(dt);
 
   // flores y objetos
   let n = 0;
   for (const c of coins) {
     if (c.k) continue; // los bastoncitos se dibujan aparte
     const z = G.dist - c.d; if (z < -VIEW || n >= COIN_MAX) continue;
-    dummy.position.set(c.x, c.y + Math.sin(G.t * 3 + c.d) * .06 + (c.fall ? c.fall * c.fall * 9 : 0), z); if (c.up) dummy.position.y = CEIL - dummy.position.y; dummy.rotation.set(0, G.t * 3.2 + c.d * .22, 0); dummy.scale.setScalar(1.12); dummy.updateMatrix(); coinMesh.setMatrixAt(n++, dummy.matrix);
+    const k = c.arc > 0 ? Math.min(1, c.arc) : 0; // las que tiran los vecinos llegan en arco
+    dummy.position.set(c.x + (c.ox || 0) * k, c.y + Math.sin(G.t * 3 + c.d) * .06 + (c.fall ? c.fall * c.fall * 9 : 0) + Math.sin(k * Math.PI) * 2.4 + k * .9, z - (c.oz || 0) * k); if (c.up) dummy.position.y = CEIL - dummy.position.y; dummy.rotation.set(0, G.t * 3.2 + c.d * .22, 0); dummy.scale.setScalar(1.12); dummy.updateMatrix(); coinMesh.setMatrixAt(n++, dummy.matrix);
   }
   coinMesh.count = n; coinMesh.instanceMatrix.needsUpdate = true;
   for (const o of items) { o.m.position.set(o.x, o.y + Math.sin(G.t * 3) * .14, -o.d); o.m.rotation.y = G.t * 2.4; o.m.scale.setScalar(1.15); o.m.visible = o.d - G.dist > -1.2; }

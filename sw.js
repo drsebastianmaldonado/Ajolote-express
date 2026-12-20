@@ -1,7 +1,7 @@
 'use strict';
 /* Ajolote Exprés sin conexión: guarda el juego entero en el celular.
    Al publicar cambios en el juego, subir VERSION para que los celulares bajen la versión nueva. */
-const VERSION = 'ajolote-v2';
+const VERSION = 'ajolote-v3';
 const LOCAL = [
   './',
   'index.html',
@@ -33,6 +33,7 @@ const LOCAL = [
   'js/reto.js',
   'js/feria.js',
   'js/premium.js',
+  'js/caminos.js',
   'js/logros.js',
   'js/game.js',
   'icons/icon-192.png',
