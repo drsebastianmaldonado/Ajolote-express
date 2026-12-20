@@ -40,6 +40,7 @@ const LOGROS = [
   { id: 'rango', name: 'Camino a la cima', text: n => `Llega al rango ${RANKS[n].n} en el competitivo`, lv: [1, 2, 4], val: () => save.race.top || 0 },
   { id: 'mina', name: 'Minero veloz', text: n => n === 1 ? 'Termina un viaje en carrito de mina' : `Termina ${n} viajes en carrito de mina`, lv: [1, 5, 20], val: () => tot('mina') },
   { id: 'online', name: 'Cartero del mundo', text: n => n === 1 ? 'Corre una carrera online contra otra persona' : `Corre ${n} carreras online`, lv: [1, 10, 50], val: () => save.tot.online || 0 },
+  { id: 'cosquillas', name: 'Ataque de cosquillas', text: n => `Toca ${n} veces a tu ajolote en el menú`, lv: [100], pay: 300, secret: 'A alguien del menú le gustan las cosquillas…', val: () => save.tot.toques || 0 },
   { id: 'navidad', name: 'Espíritu navideño', text: () => 'Cruza el portal a Villa Navidad (en diciembre)', lv: [1], val: () => tot('villa') },
   { id: 'feria', name: 'Año nuevo, canal nuevo', text: () => 'Cruza el portal a la Feria de Año Nuevo (en enero)', lv: [1], val: () => tot('feria') }
 ];
@@ -69,7 +70,7 @@ const Logros = {
   draw() {
     this.queue = []; this.busy = 0; $('medalla').classList.remove('va'); // aquí ya se ven todos
     const n = this.count(); $('l-num').textContent = `${n} de ${this.all} medallas`; $('l-barra').style.transform = `scaleX(${n / this.all})`; save.logroNuevo = false; store();
-    $('l-list').innerHTML = LOGROS.map(l => { const has = Math.min(l.lv.length, save.logros[l.id] || 0), full = has >= l.lv.length, goal = l.lv[Math.min(has, l.lv.length - 1)], v = full ? goal : Math.min(goal, Math.floor(l.val())); return `<li class="${full ? 'ok' : ''}"><svg class="${this.medal(l, has)}" aria-hidden="true"><use href="#i-medalla"/></svg><div><b>${l.name}</b><small>${l.text(goal)}</small>${full ? '' : `<i><u style="transform:scaleX(${(v / goal).toFixed(3)})"></u></i>`}</div><span>${full ? 'Completo' : `${icon('flor')}${this.pay(l, has)}${goal > 1 ? `<small>${fmt(v)}/${fmt(goal)}</small>` : ''}`}</span></li>`; }).join('');
+    $('l-list').innerHTML = LOGROS.map(l => { const has = Math.min(l.lv.length, save.logros[l.id] || 0), full = has >= l.lv.length, goal = l.lv[Math.min(has, l.lv.length - 1)], v = full ? goal : Math.min(goal, Math.floor(l.val())); return `<li class="${full ? 'ok' : ''}"><svg class="${this.medal(l, has)}" aria-hidden="true"><use href="#i-medalla"/></svg><div><b>${l.secret && !full ? 'Logro secreto' : l.name}</b><small>${l.secret && !full ? l.secret : l.text(goal)}</small>${full ? '' : `<i><u style="transform:scaleX(${(v / goal).toFixed(3)})"></u></i>`}</div><span>${full ? 'Completo' : `${icon('flor')}${this.pay(l, has)}${goal > 1 ? `<small>${fmt(v)}/${fmt(goal)}</small>` : ''}`}</span></li>`; }).join('');
   }
 };
 

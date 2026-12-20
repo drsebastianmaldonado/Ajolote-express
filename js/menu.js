@@ -22,8 +22,11 @@ const Menu = {
   own() { return SKINS.filter(s => save.skins.includes(s.id)); },
   swap(k) { const a = this.own(), i = a.findIndex(s => s.id === save.skin), s = a[(i + k + a.length) % a.length]; save.skin = s.id; wear(s.id); store(); this.draw(); this.dance(.9); Sound.play('lane'); parts.burst(0, 1, 0, [lin(s.gill), lin(s.tip), C_PARTY[3]], 26, 4); },
   dance(t = 1.8) { this.party = t; },
-  tap() { if (G.state !== 'menu' || document.body.dataset.view !== 'menu') return; Sound.init(); this.dance(); Sound.yay(); this.say(); for (let i = 0; i < 16; i++) parts.emit(rnd(-.8, .8), rnd(.6, 1.8), -.4, rnd(-2, 2), rnd(2, 5), rnd(-2, 0), pick(C_PARTY), rnd(.06, .12), 1.1, 7); },
-  say() { const a = this.lines(), e = $('m-globo'); e.textContent = a[this.i++ % a.length]; e.hidden = false; replay(e, 'va'); this.sayT = 5.5; },
+  /* ¿el toque cayó sobre el ajolote? */
+  onMe(x, y) { const p = h => { const v = new T.Vector3(P.x, h, 0).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }, a = p(0), b = p(2.1), h = a[1] - b[1]; return Math.abs(x - (a[0] + b[0]) / 2) < h * .48 && y > b[1] - h * .08 && y < a[1] + h * .08; },
+  tickle() { const n = save.tot.toques = (save.tot.toques || 0) + 1, m = { 25: '¡Jaja, me haces cosquillas!', 50: '¡Ya vas 50! ¿No te cansas?', 75: '¡Jajaja! ¡No puedo más!', 90: '¡Falta poquito!' }[n]; store(); if (n === 100) Logros.check(); return m; },
+  tap(x, y) { if (G.state !== 'menu' || document.body.dataset.view !== 'menu') return; Sound.init(); this.dance(); Sound.yay(); const m = this.onMe(x, y) && this.tickle(); this.say(m); for (let i = 0; i < 16; i++) parts.emit(rnd(-.8, .8), rnd(.6, 1.8), -.4, rnd(-2, 2), rnd(2, 5), rnd(-2, 0), pick(C_PARTY), rnd(.06, .12), 1.1, 7); },
+  say(m) { const a = this.lines(), e = $('m-globo'); e.textContent = m || a[this.i++ % a.length]; e.hidden = false; replay(e, 'va'); this.sayT = 5.5; },
   /* se llama en cada cuadro del menú */
   mode(dt) {
     const home = document.body.dataset.view === 'menu'; if (home && (this.sayT -= dt) <= 0) this.say(); if (this.party > 0) this.party -= dt;
@@ -49,4 +52,4 @@ const Shop = {
 
 /* ---------- Cada ventana con botón de cerrar y color propio ---------- */
 for (const id of ['misiones', 'ayuda', 'cofre', 'album', 'logros', 'desafio', 'carrera', 'amigos', 'sala', 'ruleta', 'rangos', 'shop', 'pueblo']) { const b = document.createElement('button'); b.className = 'cerrar'; b.dataset.do = id === 'sala' ? 'salasale' : id === 'amigos' || id === 'rangos' ? 'race' : 'back'; b.setAttribute('aria-label', 'Cerrar'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>'; document.querySelector(`#${id} .card`).prepend(b); }
-{ let d = null; canvas.addEventListener('pointerdown', e => { d = [e.clientX, e.clientY]; }); canvas.addEventListener('pointerup', e => { if (d && Math.hypot(e.clientX - d[0], e.clientY - d[1]) < 14) Menu.tap(); d = null; }); }
+{ let d = null; canvas.addEventListener('pointerdown', e => { d = [e.clientX, e.clientY]; }); canvas.addEventListener('pointerup', e => { if (d && Math.hypot(e.clientX - d[0], e.clientY - d[1]) < 14) Menu.tap(e.clientX, e.clientY); d = null; }); }
