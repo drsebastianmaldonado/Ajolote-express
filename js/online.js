@@ -4,7 +4,7 @@
    Solo viaja: un nombre corto que pasó el filtro de nombre.js, el ajolote elegido y la posición
    en la pista. Si no hay gente o no hay conexión, se corre contra bots.
    Todo lo que llega de afuera se revisa (num, quien) antes de usarlo. */
-const NET = 4; // subir este número si cambia la forma de armar la pista o los mensajes: así no se mezclan versiones
+const NET = 5; // subir este número si cambia la forma de armar la pista o los mensajes: así no se mezclan versiones
 // usuario y clave son los públicos que cada servidor anuncia; shiftr usa la puerta 443, la de cualquier página web
 const BROKERS = [['wss://broker.emqx.io:8084/mqtt'], ['wss://broker.hivemq.com:8884/mqtt'], ['wss://test.mosquitto.org:8091/mqtt', 'rw', 'readwrite'], ['wss://public.cloud.shiftr.io/mqtt', 'public', 'public']];
 const JUEGO = 'https://drsebastianmaldonado.github.io/Ajolote-express/';
@@ -35,10 +35,12 @@ class Mqtt {
 class Remote extends Racer {
   constructor(skin, name, i, id) { super(skin, name, i); this.id = id; this.in = null; this.gone = false; }
   get live() { return !this.gone && (!this.in || performance.now() - this.in.t < 4500); }
-  get(a, q) { if (!(q > (this.q || 0))) return; this.q = q; const d = num(a[1], -10, Race.LEN + 200), x = num(a[2], -3, 3), y = num(a[3], 0, 12), v = num(a[4], 0, 60), f = num(a[5], 0, 15), done = num(a[6], 0, 900); if ([d, x, y, v, f, done].includes(null)) return; this.in = { d, x, y, v, f, t: performance.now() }; if (done > 15 && !this.done) this.done = done; }
+  get(a, q) { if (!(q > (this.q || 0))) return; this.q = q; const d = num(a[1], -10, Race.LEN + 200), x = num(a[2], -3, 3), y = num(a[3], 0, 12), v = num(a[4], 0, 60), f = num(a[5], 0, 15), done = num(a[6], 0, 900), l = num(a[7], -1, 1); if ([d, x, y, v, f, done, l].includes(null)) return; this.in = { d, x, y, v, f, l: Math.round(l), t: performance.now() }; if (done > 15 && !this.done) this.done = done; }
   step(dt) {
     if (!this.live) { if (!this.gone) { this.gone = true; this.boost = this.slow = 0; } super.step(dt); return; } const L = this.in; if (!L) return; if (this.done) { this.d += Race.V * .7 * dt; return; }
-    const est = L.d + L.v * Math.min(.7, (performance.now() - L.t) / 1000 + .12), q = est - this.d; this.d += Math.abs(q) > 40 ? q : L.v * dt + q * Math.min(1, dt * 4); this.v = L.v; this.x += (L.x - this.x) * Math.min(1, dt * 10); this.y += (L.y - this.y) * Math.min(1, dt * 13); this.lane = clamp(Math.round(L.x / LANE), -1, 1); this.slide = L.f & 1 ? .2 : 0; this.ground = !(L.f & 2); this.boost = L.f & 4 ? .3 : 0;
+    const est = L.d + L.v * Math.min(.7, (performance.now() - L.t) / 1000 + .12), q = est - this.d; this.d += Math.abs(q) > 40 ? q : L.v * dt + q * Math.min(1, dt * 4); this.v = L.v; this.boost = L.f & 4 ? .3 : 0; this.slide = Math.max(L.f & 1 ? .2 : 0, this.slide - dt);
+    if (L.v > 1) { if (this.bot) { if ((this.think -= dt) <= 0) { this.think = .1; this.lane = this.plan(); } } else { if (L.y > 2 && this.y < 2 && this.wall(L.l, this.d, this.d)) { this.lane = L.l; this.was = L.l; this.y = BARGE_H; this.ground = true; this.vy = 0; } this.lane = L.l; if (L.f & 2 && L.y > this.y + .25 && this.ground && this.y < 1) { this.vy = JUMP_V; this.ground = false; } if (this.y < 2 && this.wall(L.l, this.d, this.d + L.v * .16)) { const s = [L.l - 1, L.l + 1].filter(l => Math.abs(l) < 2 && !this.wall(l, this.d - .8, this.d + 5)); if (s.length) this.lane = s.sort((a, b) => Math.abs(a * LANE - this.x) - Math.abs(b * LANE - this.x))[0]; } } }
+    const at = this.d; this.body(dt, Math.max(8, L.v)); this.d = at; if (this.y < BARGE_H - .6) { const o = this.wall(this.lane, this.d, this.d); if (o && o.type === 'barge') { const n = [-1, 0, 1].filter(l => !this.wall(l, this.d - .5, this.d + 1)).sort((a, b) => Math.abs(a - this.lane) - Math.abs(b - this.lane))[0]; if (n !== undefined) { this.lane = this.was = n; } } }
   }
 }
 
@@ -106,8 +108,8 @@ const Online = {
   },
   /* cuenta a los demás dónde estoy; quien armó la sala también informa de los bots */
   tell() {
-    if (this.state !== 'corre' || !Race.active) return; this.check(); const r2 = v => Math.round(v * 100) / 100, a = [[this.slot, r2(G.dist), r2(P.x), r2(P.y), r2(G.state === 'play' && Race.hold <= 0 ? G.speed : 0), (P.slide > 0 ? 1 : 0) | (P.ground ? 0 : 2) | (Race.boost > 0 ? 4 : 0), r2(Race.over ? Race.t : 0)]];
-    if (this.slot === this.boss) for (const b of Race.bots) if (b.bot && !(b instanceof Remote)) a.push([b.slot, r2(b.d), r2(b.x), r2(b.y), r2(b.done ? 0 : b.v || 0), (b.slide > 0 ? 1 : 0) | (b.ground ? 0 : 2) | (b.boost > 0 ? 4 : 0), r2(b.done || 0)]); this.pub(this.topic('r/' + this.room), { k: 's', i: this.id, q: ++this.q, a }, this.use);
+    if (this.state !== 'corre' || !Race.active) return; this.check(); const r2 = v => Math.round(v * 100) / 100, a = [[this.slot, r2(G.dist), r2(P.x), r2(P.y), r2(G.state === 'play' && Race.hold <= 0 ? G.speed : 0), (P.slide > 0 ? 1 : 0) | (P.ground ? 0 : 2) | (Race.boost > 0 ? 4 : 0), r2(Race.over ? Race.t : 0), P.lane]];
+    if (this.slot === this.boss) for (const b of Race.bots) if (b.bot && !(b instanceof Remote)) a.push([b.slot, r2(b.d), r2(b.x), r2(b.y), r2(b.done ? 0 : b.v || 0), (b.slide > 0 ? 1 : 0) | (b.ground ? 0 : 2) | (b.boost > 0 ? 4 : 0), r2(b.done || 0), b.lane]); this.pub(this.topic('r/' + this.room), { k: 's', i: this.id, q: ++this.q, a }, this.use);
   },
   gear(o, from, to, l, d) { if (this.state !== 'corre') return; this.pub(this.topic('r/' + this.room), { k: 'o', i: this.id, q: ++this.gq, o, f: from ? from.slot : this.slot, t: to ? to.slot : o === 'cascara' ? -1 : this.slot, l, d: Math.round(d * 100) / 100 }, this.use); },
   /* la parrilla de rivales para Race.prep */

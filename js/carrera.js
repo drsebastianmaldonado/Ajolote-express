@@ -8,21 +8,50 @@ const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')
 class Racer {
   constructor(skin, name, i) {
     const own = Race.bots.concat(Race.making).some(b => b.skin.id === skin.id); this.L = !own && Race.looks[skin.id] || makeLotl(skin); Race.looks[skin.id] = this.L; Race.making.push(this); this.skin = skin; this.name = name; if (!this.L.root.parent) scene.add(this.L.root);
-    Object.assign(this, { d: i === 2 ? 4.2 : 1.6, lane: [-1, 1, 0][i], y: 0, vy: 0, ground: true, slide: 0, boost: 0, slow: 0, think: rnd(0, .2), done: 0, ph: rnd(0, 9), skill: [1.03, 1.008, .985][i] + rnd(-.006, .006) + Race.level() * .035 }); this.x = this.lane * LANE;
+    Object.assign(this, { d: i === 2 ? 4.2 : 1.6, lane: [-1, 1, 0][i], y: 0, vy: 0, ground: true, slide: 0, boost: 0, slow: 0, think: rnd(0, .2), done: 0, ph: rnd(0, 9), skill: [1.03, 1.008, .985][i] + rnd(-.006, .006) - .022 + Race.level() * .06 }); this.x = this.lane * LANE;
     const c = document.createElement('canvas'); c.width = 256; c.height = 72; const g = c.getContext('2d'); let px = 40; do g.font = `${px}px Chango, sans-serif`; while (g.measureText(name).width > 236 && (px -= 2) > 16); g.textAlign = 'center'; g.lineWidth = 10; g.lineJoin = 'round'; g.strokeStyle = '#23173f'; g.strokeText(name, 128, 50); g.fillStyle = skin.tip; g.fillText(name, 128, 50); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; this.tag = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); this.tag.scale.set(1.9, .53, 1); scene.add(this.tag);
   }
   free() { this.L.root.visible = false; scene.remove(this.tag); this.tag.material.map.dispose(); this.tag.material.dispose(); }
-  /* qué tan despejado está un carril, mirando los mismos obstáculos que ve el jugador */
-  clear(l) { let best = 40; for (const o of obs) { if (o.lane !== l) continue; const r = o.d - this.d; if (r < -(o.L || 0) - 1 || r > 40) continue; best = Math.min(best, o.type === 'barge' ? (this.y > 2 && l === this.lane ? 40 : Math.max(0, r)) : o.y1 > 2 && o.y0 < .5 ? Math.max(0, r) : Math.max(0, r) + 14); } for (const p of Race.pads) if (p.lane === l && p.d > this.d && p.d - this.d < 34) best += 9 + Race.level() * 8; return best - Math.abs(l - this.lane) * 2; }
-  floor() { for (const o of obs) if (o.type === 'barge' && o.lane === this.lane && this.d >= o.d - (o.ramp ? RAMP : 1.5) && this.d <= o.d + o.L) return BARGE_H; return 0; }
+  /* altura del piso en un lugar: rampa, techo de barco (solo si ya viene por arriba) o agua */
+  floor(d = this.d, l = this.lane, y = this.y) { let g = 0; for (const o of obs) if (o.type === 'barge' && o.lane === l) { if (d >= o.d - .2 && d <= o.d + o.L + .2) { if (y >= BARGE_H - .6) g = BARGE_H; } else if (o.ramp && d > o.d - RAMP && d < o.d) g = Math.max(g, BARGE_H * (1 - (o.d - d) / RAMP)); } return g; }
+  /* lo que tapa el paso en un carril, entre dos metros, a una altura: un barco por abajo o un muro */
+  wall(l, a, b, y = this.y) { for (const o of obs) { if (o.lane !== l) continue; const L = o.L || 0; if (o.type === 'barge' ? b > o.d - .5 && a < o.d + L + .5 && y < BARGE_H - .6 && !(o.ramp && a < o.d && this.lane === l) || o.ramp && this.lane !== l && y < 1 && b > o.d - RAMP && a < o.d : o.y1 > 2 && o.y0 < .5 && b > o.d - .9 && a < o.d + .9) return o; } return null; }
+  /* Piloto: divide los próximos 66 metros en casillas de 3 y busca el mejor camino entero, no solo el paso siguiente.
+     Alturas: 0 agua, 1 techo, 2 a 7 en el aire después de salir de un techo, 8 subiendo una rampa (de ahí no se puede salir para el costado). */
+  plan() {
+    const S = 3, N = 22, v = Math.max(14, this.v || Race.V), air = Math.min(6, Math.round(v * .62 / S)), k = Race.level(), cell = [-1, 0, 1].map(l => { const c = Array.from({ length: N }, () => ({ t: 0, c: 0 })); const put = (a, b, f) => { for (let i = Math.max(0, Math.floor((a - this.d) / S)); i <= Math.min(N - 1, Math.floor((b - this.d) / S)); i++) f(c[i]); };
+      for (const o of obs) { if (o.lane !== l || o.d - this.d > 70 || o.d + (o.L || 0) < this.d - 1) continue; if (o.type === 'barge') { put(o.d - .6, o.d + o.L + .6, q => { q.t = Math.max(q.t, 1); }); if (o.ramp) put(o.d - RAMP, o.d - .1, q => { q.t = 2; }); } else if (o.y1 > 2 && o.y0 < .5) put(o.d - 1, o.d + 1, q => { q.t = 3; }); else put(o.d, o.d, q => { q.c += .7 - k * .25; }); }
+      for (const p of Race.pads) if (p.lane === l && !p.by.has(this)) put(p.d, p.d, q => { q.c -= .6 + k * 1.6; }); for (const p of Gear.peels) if (p.lane === l && !p.by.has(this)) put(p.d, p.d, q => { q.c += 2 * k; }); for (const p of Gear.boxes) if (p.lane === l) put(p.d, p.d, q => { q.c -= .5; }); return c; });
+    if (!this.taste || (this.mood -= .1) < 0) { this.taste = [0, 0, 0].map(() => rnd(0, .05)); this.mood = rnd(1.5, 4); }
+    const high = this.y - (BARGE_H - .6), left = this.ground || high <= 0 ? 0 : Math.floor((this.vy + Math.sqrt(this.vy * this.vy + 2 * GRAV * high)) / GRAV * v / S); /* casillas que le quedan en el aire, según su caída real */
+    let now = new Map([[(this.lane + 1) * 10 + (this.ground ? this.y > BARGE_H - .7 ? 1 : this.floor() > .05 ? 8 : 0 : left > 0 ? Math.max(2, air + 1 - left) : 0), { c: 0, p: [] }]]), best = null;
+    for (let i = 0; i < N; i++) {
+      const next = new Map(); for (const [key, s] of now) { const l = (key / 10 | 0) - 1, h = key % 10; for (const m of [0, -1, 1]) {
+        const n = l + m; if (n < -1 || n > 1) continue; const q = cell[n + 1][i], side = m && i ? cell[n + 1][i - 1] : null; let H; if (q.t === 3 || side && side.t === 3) continue;
+        if (h === 0) { if (q.t === 1 || q.t === 2 && m || side && side.t) continue; H = q.t === 2 ? 8 : 0; } else if (h === 8) { if (m) continue; H = q.t === 2 ? 8 : q.t; } else if (h === 1) { if (q.t === 2 && m) continue; H = q.t === 2 ? 8 : q.t ? 1 : 2; } else { H = q.t === 1 ? 1 : q.t === 2 ? 8 : h - 1 >= air ? 0 : h + 1; if (H > 7) H = 0; }
+        const c = s.c + (m ? .5 + i * .03 : 0) + this.taste[n + 1] + (H === 0 || H === 8 ? q.c : H > 1 ? Math.max(0, q.c) * 1.5 : 0), id = (n + 1) * 10 + H, was = next.get(id); if (!was || c < was.c) next.set(id, { c, p: i < 8 ? [...s.p, [n, H]] : s.p });
+      } }
+      if (!next.size) break; now = next;
+    }
+    for (const s of now.values()) if (!best || s.c < best.c) best = s; this.path = best.p; return best.p.length ? best.p[best.p.length > 1 ? 1 : 0][0] : this.lane;
+  }
+  /* cuerpo: saltar, agacharse, subir rampas y cambiar de carril sin meterse nunca adentro de algo */
+  body(dt, v) {
+    const ahead = v * .28; if (this.lane !== this.was) { if (this.was !== undefined && this.wall(this.lane, this.d - .8, this.d + v * .12)) this.lane = this.was; else this.was = this.lane; }
+    for (const o of obs) { if (o.lane !== this.lane && Math.abs(this.x - o.lane * LANE) > 1.3 || o.type === 'barge' || o.y1 > 2 && o.y0 < .5) continue; const r = o.d - this.d; if (r < -.7 || r > ahead) continue; if (this.y > 2) continue; if (o.y0 > .9) { this.slide = Math.max(this.slide, r > 0 ? r / Math.max(8, v) + .08 : .06); if (!this.ground) this.vy = Math.min(this.vy, -22); } else if (this.ground && r > 0 && this.floor() < .05) { this.vy = JUMP_V; this.ground = false; } }
+    const f = this.floor(); if (this.ground) { if (this.y > 2 && f > 2 && this.floor(this.d + v * .07) < 2 && this.path && this.path.slice(1, 8).some(([l, h], i, a) => h === 1 && a.slice(0, i).some(q => q[1] > 1 && q[1] < 8))) { this.vy = JUMP_V; this.ground = false; } else if (this.y - f > .3) { this.ground = false; this.vy = 0; } else this.y = f; }
+    if (!this.ground) { this.vy -= GRAV * dt; this.y += this.vy * dt; const g = this.floor(); if (this.y <= g && (this.vy <= 0 || g > .01 && g < BARGE_H)) { this.y = g; this.ground = true; this.vy = 0; } }
+    this.x += clamp(this.lane * LANE - this.x, -23 * dt, 23 * dt);
+  }
+  /* si algo tapa el carril, frena antes de tocarlo y busca por dónde salir; devuelve hasta dónde puede avanzar */
+  stop(d) { const o = this.wall(this.lane, this.d, d + .1); if (!o || o.d < this.d - .5 && o.type === 'barge' && this.d < o.d + o.L) { if (o) { if (this.y < BARGE_H) { this.y = BARGE_H; this.vy = 0; this.ground = true; } } return d; } const free = [-1, 1].map(m => this.lane + m).find(l => l >= -1 && l <= 1 && !this.wall(l, this.d - .8, this.d + 4)); if (free !== undefined) this.lane = free; else if (this.ground) { this.vy = SUPER_V; this.ground = false; } /* sin salida: salta al techo */ return Math.max(this.d, Math.min(d, o.d - (o.type === 'barge' ? .55 : 1))); }
   step(dt) {
     if (this.done) { this.d += Race.V * .7 * dt; return; } const gap = this.d - G.dist, k = Race.level(), rubber = gap > 30 ? lerp(.95, .985, k) : gap < -12 ? 1 + Math.min(1, (-gap - 12) / 50) * lerp(.05, .1, k) : 1; /* si quedan atrás aprietan; si se escapan, aflojan menos cuanto más alto es tu rango */ this.boost = Math.max(0, this.boost - dt); this.slow = Math.max(0, this.slow - dt); this.slide = Math.max(0, this.slide - dt);
-    const v = Race.V * Math.min(1.12, 1 + Race.t * .0022) * this.skill * rubber * (this.boost > 0 ? 1.4 : 1) * (this.slow > 0 ? .6 : 1); this.v = v; this.d += v * dt;
-    if ((this.think -= dt) <= 0) { this.think = .16; const c = [-1, 0, 1].map(l => [l, this.clear(l)]).sort((a, b) => b[1] - a[1])[0]; if (c[1] > this.clear(this.lane) + 3) this.lane += Math.sign(c[0] - this.lane); if (Math.random() < lerp(.009, .002, k) && this.slow <= 0 && this.boost <= 0) { this.slow = .9; this.hurt = .5; } }
-    for (const o of obs) { if (o.lane !== this.lane || o.type === 'barge') continue; const r = o.d - this.d; if (r < 0 || r > v * .28) continue; if (o.y0 > .9) this.slide = Math.max(this.slide, .4); else if (this.ground) { this.vy = JUMP_V; this.ground = false; } }
-    for (const p of Race.pads) if (!p.by.has(this) && p.lane === this.lane && Math.abs(p.d - this.d) < 2.4) { p.by.add(this); if (Math.random() < lerp(.75, .97, Race.level())) this.boost = 1.6; }
-    const f = this.floor(); if (this.ground) { if (f > this.y + .1) { this.vy = JUMP_V * 1.15; this.ground = false; } else if (this.y > f + .3) { this.ground = false; this.vy = 0; } } if (!this.ground) { this.vy -= GRAV * dt; this.y += this.vy * dt; if (this.y <= f && this.vy <= 0) { this.y = f; this.ground = true; } }
-    this.x += clamp(this.lane * LANE - this.x, -19 * dt, 19 * dt); if (this.d >= Race.LEN) this.done = Race.now();
+    const v = Race.V * Math.min(1.12, 1 + Race.t * .0022) * this.skill * rubber * (this.boost > 0 ? 1.4 : 1) * (this.slow > 0 ? .6 : 1); this.v = v;
+    if ((this.think -= dt) <= 0) { this.think = .1; this.lane = this.plan(); if (Math.random() < lerp(.0056, .00125, k) && this.slow <= 0 && this.boost <= 0) { this.slow = .9; this.hurt = .5; } }
+    this.body(dt, v); this.d = this.stop(this.d + v * dt);
+    for (const p of Race.pads) if (!p.by.has(this) && p.lane === this.lane && Math.abs(p.d - this.d) < 2.4 && this.y < .9) { p.by.add(this); if (Math.random() < lerp(.75, .97, k)) this.boost = 1.6; }
+    if (this.d >= Race.LEN) this.done = Race.now();
   }
   draw(dt) {
     const r = this.d - G.dist, R = this.L.root, on = r > -7 && r < 95 && G.state !== 'menu'; R.visible = this.tag.visible = on; if (!on) return; const near = Math.abs(r) < 1.5 && Math.abs(this.x - P.x) < 1 ? .75 * (this.x >= P.x ? 1 : -1) : 0, x = this.x + near, lean = clamp(this.lane * LANE - this.x, -1, 1);

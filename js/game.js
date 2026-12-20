@@ -70,6 +70,7 @@ const zoned = k => Object.keys(OBST).some(i => OBST[i].kind === k && OBST[i].z =
 const ofKind = k => { const a = Object.keys(OBST).filter(i => OBST[i].kind === k && (OBST[i].z === undefined ? !zoned(k) || Math.random() < .35 : OBST[i].z === zoneAt(G.spawnD))); return pick(a.length ? a : Object.keys(OBST).filter(i => OBST[i].kind === k && OBST[i].z === undefined)); };
 const anySmall = () => ofKind(pick(['low', 'low', 'high', 'mid']));
 function addBarge(lane, d, L, { ramp = false, moving = false } = {}) {
+  if (Race.active) moving = false; // en las carreras los barcos están quietos: así todos ven lo mismo en el mismo lugar
   const v = Math.random() * BOATS | 0, m = Pool.get(`barge:${L}:${v}${moving ? ':m' : ''}`), o = { type: 'barge', lane, d, L, m, ramp: null, moving, smoke: moving && v % 2 === 1, in: false, ph: rnd(0, TAU) };
   m.position.set(lane * LANE, 0, -d);
   if (ramp) { o.ramp = Pool.get('ramp:' + v % 4); o.ramp.position.set(lane * LANE, 0, -d); }
