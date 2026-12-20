@@ -48,5 +48,5 @@ const Shop = {
 };
 
 /* ---------- Cada ventana con botón de cerrar y color propio ---------- */
-for (const id of ['misiones', 'ayuda', 'cofre', 'album', 'logros', 'desafio', 'carrera', 'shop', 'pueblo']) { const b = document.createElement('button'); b.className = 'cerrar'; b.dataset.do = 'back'; b.setAttribute('aria-label', 'Cerrar'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>'; document.querySelector(`#${id} .card`).prepend(b); }
+for (const id of ['misiones', 'ayuda', 'cofre', 'album', 'logros', 'desafio', 'carrera', 'amigos', 'sala', 'shop', 'pueblo']) { const b = document.createElement('button'); b.className = 'cerrar'; b.dataset.do = id === 'sala' ? 'salasale' : id === 'amigos' ? 'race' : 'back'; b.setAttribute('aria-label', 'Cerrar'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>'; document.querySelector(`#${id} .card`).prepend(b); }
 { let d = null; canvas.addEventListener('pointerdown', e => { d = [e.clientX, e.clientY]; }); canvas.addEventListener('pointerup', e => { if (d && Math.hypot(e.clientX - d[0], e.clientY - d[1]) < 14) Menu.tap(); d = null; }); }

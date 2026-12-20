@@ -9,7 +9,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- Progreso guardado en este navegador ---------- */
 const SAVE_KEY = 'ajolote-expres-1';
-const save = { coins: 0, letters: 2, bubbles: 3, best: 0, bestDist: 0, runs: 0, skins: ['lotl'], skin: 'lotl', boards: ['ola'], board: 'ola', up: { iman: 0, doble: 0, papalote: 0, ranas: 0, reloj: 0, burbuja: 0 }, chest: { day: '', streak: 0 }, cards: [], canes: 0, chispas: 0, fuel: 0, boxes: [], pops: 0, race: { best: 0, wins: 0, runs: 0 }, daily: { day: '', done: false, best: 0, last: '', streak: 0 }, tot: {}, logros: {}, world: -1, town: {}, open: null, level: 1, done: [false, false, false], sound: true, music: true };
+const save = { coins: 0, letters: 2, bubbles: 3, best: 0, bestDist: 0, runs: 0, skins: ['lotl'], skin: 'lotl', boards: ['ola'], board: 'ola', up: { iman: 0, doble: 0, papalote: 0, ranas: 0, reloj: 0, burbuja: 0 }, chest: { day: '', streak: 0 }, cards: [], canes: 0, chispas: 0, fuel: 0, boxes: [], pops: 0, race: { best: 0, wins: 0, runs: 0 }, nick: null, daily: { day: '', done: false, best: 0, last: '', streak: 0 }, tot: {}, logros: {}, world: -1, town: {}, open: null, level: 1, done: [false, false, false], sound: true, music: true };
 const FRESH = JSON.stringify(save), BACKUP_KEY = SAVE_KEY + '-respaldo'; // partida nueva y copia de la anterior
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) Object.assign(save, s, { up: { ...save.up, ...s.up } }); } catch (e) { /* sin almacenamiento */ }
 const store = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* sin almacenamiento */ } };
@@ -145,9 +145,9 @@ const PATTERNS = [
   } }
 ];
 function spawnTrack() {
-  if (Events.hold || Rocket.busy()) return; if (Daily.active && Daily.in !== 'T') { Daily.run('T', spawnTrack); return; }
+  if (Events.hold || Rocket.busy()) return; if ((Daily.active || Race.active) && Daily.in !== 'T') { Daily.run('T', spawnTrack); return; }
   while (!Boss.on && G.spawnD < Boss.nextD && G.spawnD < G.dist + VIEW) {
-    if (Daily.active) Daily.reseed(); if (Space.track()) continue; Race.pad(); Rocket.place(); Caja.place(); Fork.place(); Xmas.place(); // a veces, un portal en un solo carril
+    if (Daily.active || Race.active) Daily.reseed(); if (Space.track()) continue; Race.pad(); Rocket.place(); Caja.place(); Fork.place(); Xmas.place(); // a veces, un portal en un solo carril
     // reserva, una vez por etapa, el tramo de la mecánica especial de ese mundo
     const leg = Route.at(G.spawnD);
     if (!leg.m && !(leg.k && Mech.cur) && G.spawnD >= leg.a + 130) {
@@ -534,14 +534,14 @@ function draw(dt, moved) {
 
 /* ---------- Interfaz ---------- */
 const icon = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const VIEWS = ['menu', 'hud', 'pausa', 'over', 'revive', 'shop', 'misiones', 'ayuda', 'cofre', 'album', 'record', 'pueblo', 'abierto', 'reinicio', 'desafio', 'logros', 'cajas', 'carrera', 'llegada'];
+const VIEWS = ['menu', 'hud', 'pausa', 'over', 'revive', 'shop', 'misiones', 'ayuda', 'cofre', 'album', 'record', 'pueblo', 'abierto', 'reinicio', 'desafio', 'logros', 'cajas', 'carrera', 'llegada', 'sala', 'amigos'];
 function show(v) {
   document.body.dataset.view = v; VIEWS.forEach(n => { $(n).hidden = n !== v; });
   if (v === 'menu') { Menu.draw(); }
   if (v !== 'pueblo' && v !== 'abierto' && Town.open) Town.leave();
   if (v === 'ayuda') $('b-recuperar').hidden = !backup();
   if (v === 'logros') Logros.draw();
-  if (v === 'desafio') Daily.draw(); if (v === 'carrera') Race.intro();
+  if (v === 'desafio') Daily.draw(); if (v === 'carrera') { Race.intro(); Online.card(); } if (v === 'sala') Online.html = '';
   if (v === 'cofre') Chest.draw(); if (v === 'album') Album.draw();
   if (v === 'shop') shopDraw();
   if (v === 'misiones') { missionList('q-list'); $('q-mult').textContent = `Tu multiplicador es x${baseMult()}. Completa las tres para subirlo a x${baseMult() + 1}.`; }
@@ -632,7 +632,7 @@ const DO = {
   askreset() { show('reinicio'); },
   reset() { try { localStorage.setItem(BACKUP_KEY, JSON.stringify(save)); } catch (e) { /* sin almacenamiento */ } loadGame(FRESH); },
   restore() { const old = backup(); if (!old) return; try { localStorage.removeItem(BACKUP_KEY); } catch (e) { /* sin almacenamiento */ } loadGame(old); },
-  race() { show('carrera'); }, racego() { Race.play(); }, play() { Daily.stop(); Race.stop(); startRun(); }, again() { Race.active ? Race.play() : Daily.active ? Daily.play() : startRun(); }, daily() { show('desafio'); }, dailygo() { Daily.play(); }, pause, resume, skip: finish, board: useBoard,
+  race() { show('carrera'); }, racego() { Race.online ? Online.again() : Race.play(); }, bots() { Race.stop(); Race.play(); }, online() { Online.find(); }, nick() { Online.reroll(); }, amigos() { show('amigos'); }, crear() { Online.create(); }, entrar() { Online.join(); }, empezar() { Online.press(); }, salasale() { Online.leave(); show('carrera'); }, play() { Daily.stop(); Race.stop(); startRun(); }, again() { Race.active ? Race.online ? Online.again() : Race.play() : Daily.active ? Daily.play() : startRun(); }, daily() { show('desafio'); }, dailygo() { Daily.play(); }, pause, resume, skip: finish, board: useBoard,
   revive() { clearInterval(reviveTimer); revive(); },
   menu() { if (G.state === 'pause') { Pause.stop(); finish(true); } toMenu(); }, party() { G.state = 'over'; show('over'); },
   town() { if (G.state !== 'menu') toMenu(); Town.enter((Town.goal() || { z: 0 }).z); show('pueblo'); Town.ui(); }, townnext() { Town.go(1); }, townprev() { Town.go(-1); }, townbuy() { Town.buy(); }, giftwear() { save.skin = GIFT[Town.gift]; wear(save.skin); Town.guest = null; store(); Sound.play('buy'); $('n-usar').hidden = true; parts.burst(-3, 1.5, -3.5, C_PARTY, 30, 5); }, townback() { show('pueblo'); Town.ui(); }, towngo() { const z = Town.gift; Route.once = z; show('menu'); startRun(); },
@@ -645,7 +645,7 @@ const DO = {
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-do],[data-tab]'); if (!b) return; Sound.init();
-  if (!['play', 'again', 'dailygo', 'racego'].includes(b.dataset.do)) Sound.play('click');
+  if (!['play', 'again', 'dailygo', 'racego', 'bots'].includes(b.dataset.do)) Sound.play('click');
   if (G.state === 'menu' && !Sound.level) Sound.setMusic(.28);
   if (b.dataset.tab) { tab = b.dataset.tab; $('s-msg').textContent = ''; wear(save.skin); Board.pick(save.board); for (const k in Shop.sel) Shop.sel[k] = ''; shopDraw(); } else { DO[b.dataset.do](); if (b.dataset.do === 'board') b.blur(); }
 });

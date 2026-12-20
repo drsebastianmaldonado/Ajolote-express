@@ -22,7 +22,7 @@ const Daily = {
   streak() { return save.daily.last === today() || save.daily.last === today(-1) ? save.daily.streak : 0; },
   prize() { const s = Math.min(6, this.streak()); return 300 + s * 50; },
   /* cada generador usa su propia serie de azar, así el orden de los cuadros no cambia la pista */
-  reseed() { Math.random = this.rT = this.rng('pista' + this.def.day + '/' + G.spawnD.toFixed(1)); }, // cada tramo depende solo del día y del metro
+  reseed() { Math.random = this.rT = this.rng('pista' + (Race.active ? Race.seed : this.def.day) + '/' + G.spawnD.toFixed(1)); }, // cada tramo depende solo del día y del metro
   run(key, f) { const was = this.in, real = Math.random; if (!was) this.real = real; this.in = key; Math.random = key === 'T' ? this.rT : this.rR; try { return f(); } finally { Math.random = real; this.in = was; } },
   draw() {
     const d = this.today(), g = GOALS[d.goal], m = MODS[d.mod], ok = this.done(), s = this.streak(), best = save.daily.day === d.day ? save.daily.best : 0;

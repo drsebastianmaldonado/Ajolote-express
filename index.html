@@ -45,6 +45,8 @@
   <symbol id="i-salir" viewBox="0 0 24 24"><path d="M4 11h16v10H4z" fill="#ffe3b0" stroke="#23173f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M2 12L12 3l10 9z" fill="#ff7a4d" stroke="#23173f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
   <symbol id="i-tienda" viewBox="0 0 24 24"><path d="M4 9l1.500-5h13L20 9v11H4z" fill="#fff6e4" stroke="#23173f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M3 8.500l2-5h14l2 5c0 3-4.500 3-4.500 0 0 3-4.500 3-4.500 0 0 3-4.500 3-4.500 0 0 3-4.500 3-4.500 0z" fill="#ff5d8f" stroke="#23173f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M9.500 20v-5h5v5" fill="#35cfc0" stroke="#23173f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
   <symbol id="i-vib" viewBox="0 0 24 24"><path d="M7 3h10v18H7z" fill="#fff6e4" stroke="#23173f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M3 8v8M21 8v8" stroke="#23173f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none"/><path d="M9.500 6h5v9h-5z" fill="#35cfc0"/></symbol>
+  <symbol id="i-dado" viewBox="0 0 24 24"><path d="M4 4h16v16H4z" fill="#fff" stroke="#23173f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><g fill="#d81b55"><circle cx="8.500" cy="8.500" r="1.800"/><circle cx="15.500" cy="8.500" r="1.800"/><circle cx="12" cy="12" r="1.800"/><circle cx="8.500" cy="15.500" r="1.800"/><circle cx="15.500" cy="15.500" r="1.800"/></g></symbol>
+  <symbol id="i-robot" viewBox="0 0 24 24"><path d="M12 6V2.500M4 7h16v13H4zM1.500 11v5M22.500 11v5" fill="#c9d4ee" stroke="#23173f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="9" cy="12" r="2" fill="#35cfc0" stroke="#23173f" stroke-width="1.300"/><circle cx="15" cy="12" r="2" fill="#35cfc0" stroke="#23173f" stroke-width="1.300"/><path d="M9 16.500h6" stroke="#23173f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
   <symbol id="i-caja" viewBox="0 0 24 24"><path d="M3 9h18v11H3z" fill="#c86bff" stroke="#23173f" stroke-width="2" stroke-linejoin="round"/><path d="M2 6h20v4H2z" fill="#ffc42e" stroke="#23173f" stroke-width="2" stroke-linejoin="round"/><path d="M10 6h4v14h-4zM12 6C8 6 6 2 9 2c2 0 3 2 3 4 0-2 1-4 3-4 3 0 1 4-3 4z" fill="#ff5d8f" stroke="#23173f" stroke-width="1.500" stroke-linejoin="round"/></symbol><symbol id="i-carta" viewBox="0 0 24 24"><path d="M2.5 5.5h19v13h-19z" fill="#fff" stroke="#23173f" stroke-width="2" stroke-linejoin="round"/><path d="M3 6l9 7 9-7" fill="none" stroke="#23173f" stroke-width="2"/><circle cx="12" cy="13" r="2.6" fill="#d81b55"/></symbol>
   <symbol id="i-tabla" viewBox="0 0 24 24"><g transform="rotate(38 12 12)"><path d="M12 1c4 3 5 7 5 11s-1.500 8-3 11h-4c-1.500-3-3-7-3-11s1-8 5-11z" fill="#fff6e4" stroke="#23173f" stroke-width="1.800" stroke-linejoin="round"/><path d="M12 2v21" stroke="#d81b55" stroke-width="2"/><path d="M7.500 14h9" stroke="#0c7f86" stroke-width="2.600"/></g></symbol>
   <symbol id="i-copa" viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2.5c0 4 1.5 6 4.5 6M18 5h3.500c0 4-1.500 6-4.500 6M12 15v4M7.500 21h9" fill="#ffc42e" stroke="#23173f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
@@ -134,11 +136,31 @@
 
 <section id="carrera" class="modal" hidden><div class="card">
   <h2>Contrarreloj</h2>
-  <p>Corre 1500 metros contra tres bots. Pisa los aceleradores del piso para ir más rápido. Si chocas, no pierdes: solo te frenas.</p>
+  <div class="apodo"><span id="o-cara"></span><div><small>Tu apodo</small><b id="o-nombre"></b></div><button data-do="nick" aria-label="Cambiar apodo"><svg aria-hidden="true"><use href="#i-dado"/></svg></button></div>
+  <p>Corre 1500 metros contra otras tres personas. Pisa los aceleradores del piso. Si chocas, solo te frenas.</p>
   <dl><div><dt>Mejor tiempo</dt><dd id="c-mejor">Sin tiempo</dd></div><div><dt>Ganadas</dt><dd id="c-ganadas">0</dd></div><div><dt>Corridas</dt><dd id="c-corridas">0</dd></div></dl>
-  <p class="nota">Premio: 250 flores y 1 carta al primero, 120 al segundo, 60 al tercero y 25 al cuarto.</p>
-  <div class="row"><button class="main" data-do="racego">¡A correr!</button><button data-do="back">Volver</button></div>
+  <button class="main" data-do="online"><svg aria-hidden="true"><use href="#i-mundo"/></svg>Jugar online</button>
+  <div class="trio duo"><button data-do="amigos"><svg aria-hidden="true"><use href="#i-lotl"/></svg>Con amigos</button><button data-do="bots"><svg aria-hidden="true"><use href="#i-robot"/></svg>Contra bots</button></div>
+  <p class="nota">Si no hay gente, corres contra bots. Los demás solo ven tu apodo, tu ajolote y tu posición en la pista.</p>
 </div></section>
+
+<section id="amigos" class="modal" hidden><div class="card">
+  <h2>Con amigos</h2>
+  <p>Crea una sala y pásales el código, o escribe el código que te dieron.</p>
+  <button class="main" data-do="crear">Crear sala</button>
+  <div class="entrar"><input id="o-entrada" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0000" aria-label="Código de la sala"><button data-do="entrar">Entrar</button></div>
+  <p id="o-error" role="status"></p>
+</div></section>
+
+<section id="sala" class="modal" hidden><div class="card">
+  <h2 id="o-titulo">Buscando rivales</h2>
+  <div id="o-codigo" hidden><small>Código</small><b></b></div>
+  <p id="o-estado" role="status"></p>
+  <div id="o-rueda" aria-hidden="true"><i></i><i></i><i></i></div>
+  <ul id="o-lista"></ul>
+  <button class="main" id="o-empezar" data-do="empezar" hidden>Empezar</button>
+</div></section>
+
 
 <section id="llegada" class="modal" hidden><div class="card">
   <h2 id="c-titulo">¡Meta!</h2>
@@ -321,6 +343,7 @@ addEventListener('error', () => {
 <script src="js/decorado.js"></script>
 <script src="js/poderes.js"></script>
 <script src="js/carrera.js"></script>
+<script src="js/online.js"></script>
 <script src="js/cajas.js"></script>
 <script src="js/pausa.js"></script>
 <script src="js/menu.js"></script>

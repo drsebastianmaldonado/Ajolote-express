@@ -80,7 +80,7 @@ const Chest = {
 /* ---------- Álbum de postales: una por mundo; tocar una elige dónde empezar ---------- */
 const Album = {
   art(z) { const p = PALS[ZONES[z].pal], css = c => '#' + c.clone().convertLinearToSRGB().getHexString(); return `radial-gradient(circle at 70% 38%,${css(p.sun)} 0 13%,transparent 14%),radial-gradient(ellipse at 25% 78%,${css(p.mount)} 0 34%,transparent 35%),radial-gradient(ellipse at 85% 82%,${css(p.mount)} 0 28%,transparent 29%),linear-gradient(${css(p.top)},${css(p.mid)} 45%,${css(p.hor)} 68%,${css(p.shal)} 69%,${css(p.deep)})`; },
-  visit(z) { if (save.cards.includes(z)) return; save.cards.push(z); if (save.cards.length > 1) { save.coins += 100; hint('Postal nueva para tu álbum: +100 flores'); Sound.play('letter'); } store(); },
+  visit(z) { if (Race.active || save.cards.includes(z)) return; save.cards.push(z); if (save.cards.length > 1) { save.coins += 100; hint('Postal nueva para tu álbum: +100 flores'); Sound.play('letter'); } store(); },
   draw() {
     const css = c => '#' + c.clone().convertLinearToSRGB().getHexString();
     const card = (w, on, has, bg, name) => `<li><button data-world="${w}" ${has ? '' : 'disabled'} aria-pressed="${on}"><i style="background:${bg}"></i><span>${name}</span></button></li>`;
