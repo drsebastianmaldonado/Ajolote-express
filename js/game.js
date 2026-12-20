@@ -454,7 +454,7 @@ function draw(dt, moved) {
   flyGulls();
   // luz y color según la zona, con transición suave
   const leg = Route.at(G.dist), nx = Route.next(G.dist), tz = smooth((G.dist - leg.b + 110) / 110);
-  applyPalette(palFor(leg.z, leg.time), palFor(nx.z, nx.time), tz); Boss.weather(dt);
+  applyPalette(palFor(leg.z, leg.time), palFor(nx.z, nx.time), tz); Glow.set(leg, nx, tz); Boss.weather(dt);
   U.uBend.value.x = damp(U.uBend.value.x, G.cam > .5 && !calm ? Math.sin(G.dist * .0042) * .00052 : 0, 2, dt);
 
   fill.intensity = Mech.flip > .05 ? .8 * Mech.flip : Boss.on ? .75 : .62 * (1 - G.cam); fill.position.set(Boss.on ? 1 : 3, Mech.flip > .05 ? -2 : 4, Boss.on || Mech.flip > .05 ? 9 : -8);
@@ -489,7 +489,7 @@ function draw(dt, moved) {
 
   if (up > .01) { root.rotation.z = Math.PI * up - root.rotation.z * 0; blob.visible = up < .4; } else blob.visible = true;
   Mech.draw(dt); Party.draw(); Town.draw(dt); if (G.podium) heron.root.visible = false;
-  Boss.draw(dt, moved); Events.draw(dt); Xmas.draw(dt); Fork.draw(); Folks.draw(dt); Daily.frame(); Logros.frame(dt);
+  Boss.draw(dt, moved); Events.draw(dt); Xmas.draw(dt); Fork.draw(); Folks.draw(dt); Glow.draw(dt); Daily.frame(); Logros.frame(dt);
 
   // flores y objetos
   let n = 0;

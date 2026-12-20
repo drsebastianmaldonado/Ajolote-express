@@ -3,8 +3,8 @@
    Cada uno trae paleta, decorado, colinas, obstáculos y orquesta propios. */
 
 Object.assign(PALS, {
-  cueva: { top: '#07061f', mid: '#1c1650', hor: '#3f3798', sun: '#9ff3ff', key: '#bcc8ff', hemi: '#8580e6', gnd: '#2c2466', deep: '#0b2a58', shal: '#1fa6b8', foam: '#9ffcff', mount: '#151038', keyI: .64, hemiI: .72, glow: 1, night: .45, disc: [.3, -.7, -1] },
-  volcan: { top: '#2a0f1f', mid: '#8f2a2a', hor: '#ff9a52', sun: '#ffe2a0', key: '#ffb98a', hemi: '#e59584', gnd: '#4f2d34', deep: '#123a52', shal: '#2fa3a0', foam: '#ffd9a8', mount: '#3a1520', keyI: .95, hemiI: .62, glow: .85, night: .12, disc: [-.12, .17, -1] },
+  cueva: { top: '#05041a', mid: '#141048', hor: '#28409a', sun: '#9ff3ff', key: '#b4dcff', hemi: '#6f78ea', gnd: '#34206a', deep: '#0b2a58', shal: '#1fa6b8', foam: '#9ffcff', mount: '#151038', keyI: .72, hemiI: .5, glow: 1.12, night: .45, disc: [.3, -.7, -1] },
+  volcan: { top: '#1c0a18', mid: '#7d2026', hor: '#f27a3c', sun: '#ffd890', key: '#ffb27c', hemi: '#c47c80', gnd: '#7a3220', deep: '#142638', shal: '#3d6a80', foam: '#ffc48a', mount: '#3a1520', keyI: .88, hemiI: .52, glow: 1, night: .12, disc: [-.12, .17, -1] },
   nieve: { top: '#4f97d8', mid: '#a5d6f5', hor: '#eef8ff', sun: '#ffffff', key: '#fff2e2', hemi: '#cfe6ff', gnd: '#8fa9c6', deep: '#2b78a8', shal: '#84cbe6', foam: '#ffffff', mount: '#7fa6cc', keyI: .72, hemiI: .62, glow: .35, night: 0, disc: [.22, .24, -1] }
 });
 for (const k of ['cueva', 'volcan', 'nieve']) { const p = PALS[k]; for (const n in p) if (typeof p[n] === 'string') p[n] = lin(p[n]); p.disc = new V3(...p.disc).normalize(); }
