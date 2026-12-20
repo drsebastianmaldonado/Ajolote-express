@@ -45,7 +45,7 @@ Object.assign(COAT, {
   },
   robot(p, x, y, z, c) {
     const ax = Math.abs(x), ln = mix3(c, INK, .6); if (p === 'limb') return Math.sin(y * 85) > .55 ? ln : mix3(c, [1, 1, 1], .12); if (p === 'tail') return Math.sin(z * 60) > .6 ? ln : c; if (p === 'body') return c;
-    if (ax < .009 && z > -.2 || Math.abs(y - .44) < .009 && z > -.3 || Math.abs(z - .06) < .009 && y > .44) return ln; if (Math.hypot(ax - .345, y - .17) < .045 && z < 0) return [...C3('#ff5d6a'), .9]; if (Math.abs((ax * 11) % 1 - .5) < .1 && Math.abs(y - .47) < .012 && z > -.3) return GOLD3; return mix3(c, [1, 1, 1], sstep(.25, .6, y) * .25);
+    return mix3(c, [1, 1, 1], sstep(.25, .6, y) * .25);
   },
   antifaz(p, x, y, z, c, col) { if (p !== 'head') return c; const ax = Math.abs(x), d = Math.hypot((ax - .215) / .19, (y - .33 - (ax - .2) * .28) / .115); return z < -.06 && (d < 1 || ax < .1 && Math.abs(y - .335) < .05) ? mix3(col.c1, INK, d > .9 ? .5 : .12) : c; },
   miel(p, x, y, z, c) { const d = C3('#3a2418'); if (p === 'tail') return Math.sin(z * 26) > 0 ? d : c; if (p === 'limb') return y < -.1 ? d : c; return c; }
@@ -113,7 +113,7 @@ const HATS = {
     b.tube([[0, .5, .03], [0, .78, .05], [.05, 1.02, .12], [.2, 1.18, .24], [.4, 1.13, .34]], .34, .02, s.c1, s.tip, { seg: 22, rad: 22 }); b.tube(Array.from({ length: 17 }, (_, i) => { const a = i / 16 * TAU; return [Math.sin(a) * .335, .565, .03 + Math.cos(a) * .335]; }), .042, .042, '#ffd24a', '#ffd24a', { seg: 40, rad: 8 }); b.add(ball(1, 14), '#fff0a8', [.43, 1.1, .35], { s: .06, glow: 1.3 });
     for (const [a, y, r, q] of [[.3, .72, .075, .285], [-.75, .82, .055, .235], [2.7, .74, .08, .275], [-2.5, .9, .06, .2]]) b.add(prism(star5(r, r * .43), .03), '#fff0a8', [-Math.sin(a) * q, y, .045 - Math.cos(a) * q], { r: [0, a, 0], glow: 1.2 }); b.add(ring(.07, .02, 20, 4.4), '#8ff0ff', [0, .575, -.345], { r: [0, 0, .9], glow: 1.2 }); },
   antenaBot(b, s) { // casquete de metal, antena y orejeras
-    b.sculpt((x, y, z) => Math.max(shell(x, y, z, .012), .49 - y), (x, y, z) => Math.abs(y - .51) < .016 ? INK : Math.abs(x) < .06 ? GOLD3 : mix3(C3(s.c1), [1, 1, 1], .25), [-.5, .42, -.42], [.5, .72, .44], .0195); b.add(cyl(.06, .09, .07, 18), '#4a5078', [0, .68, .02]); b.tube([[0, .7, .02], [.03, .86, .03], [0, .98, .04]], .02, .014, '#c8d0ea', '#c8d0ea', { seg: 6, rad: 8 }); b.add(ball(1, 18), '#ff5d6a', [0, 1.02, .04], { s: .075, glow: 1.4 }); b.add(ring(.1, .012, 22), '#ffd24a', [0, 1.02, .04], { r: [1.2, .3, 0], glow: .6 });
+    b.sculpt((x, y, z) => Math.max(shell(x, y, z, .012), .49 - y), (x, y, z) => Math.abs(x) < .06 ? GOLD3 : mix3(C3(s.c1), [1, 1, 1], .25), [-.5, .42, -.42], [.5, .72, .44], .0195); b.tube(Array.from({ length: 25 }, (_, i) => { const a = i / 24 * TAU; return [Math.sin(a) * .408, .495, .02 - Math.cos(a) * .338]; }), .022, .022, '#4a5078', '#4a5078', { seg: 56, rad: 8 }); b.add(cyl(.06, .09, .07, 18), '#4a5078', [0, .68, .02]); b.tube([[0, .7, .02], [.03, .86, .03], [0, .98, .04]], .02, .014, '#c8d0ea', '#c8d0ea', { seg: 6, rad: 8 }); b.add(ball(1, 18), '#ff5d6a', [0, 1.02, .04], { s: .075, glow: 1.4 }); b.add(ring(.1, .012, 22), '#ffd24a', [0, 1.02, .04], { r: [1.2, .3, 0], glow: .6 });
     for (const k of [-1, 1]) { b.add(cyl(.11, .13, .09, 22), '#4a5078', [k * .455, .34, .04], { r: [0, 0, Math.PI / 2] }); b.add(ring(.085, .018, 22), s.c2, [k * .51, .34, .04], { r: [0, Math.PI / 2, 0], glow: 1.5 }); b.add(ball(1, 12), '#e8ecff', [k * .505, .34, .04], { s: [.03, .05, .05] }); } },
   gorroChef(b, s) { b.add(cyl(.345, .33, .19, 34), '#ffffff', [0, .58, .02], { s: [1, 1, .95] }); b.add(cyl(.35, .345, .045, 34), s.c2, [0, .51, .02], { s: [1, 1, .95] }); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; b.add(ball(1, 18), i % 2 ? '#ffffff' : '#f6f0fa', [Math.sin(a) * .25, .8 + (i % 2) * .03, .02 + Math.cos(a) * .24], { s: [.19, .19, .19], shade: .85 }); } b.add(ball(1, 18), '#ffffff', [0, .9, .02], { s: [.26, .17, .25] }); b.add(ball(1, 14), '#ff4f4f', [.14, .6, -.31], { s: [.075, .07, .05] }); b.add(prism(star5(.055, .02), .02), '#4fae57', [.14, .665, -.325], { r: [-.5, 0, 0] });
     for (const k of [-1, 1]) b.tube([[k * .015, .222, -.405], [k * .1, .205, -.41], [k * .17, .245, -.385]], .026, .006, '#5a2f1c', '#8a4b2a', { seg: 8, rad: 8 }); },
@@ -138,7 +138,7 @@ SKINS.push(
   { id: 'pirata', name: 'Barbacoral', note: 'Busca tesoros en cada orilla', cost: 7500, skin: '#7fd8d0', back: '#3a9c9c', belly: '#eafff8', gill: '#ff6a3c', tip: '#ffc05a', iris: '#c86a1a', scarf: '#e0334f', bag: '#5a2f1c', fit: 'pirata', hat: 'tricornio', pack: 'cofre', c1: '#2f2a58', c2: '#e0334f' },
   { id: 'mago', name: 'Abracadabra', note: 'Su sombrero es más viejo que él', cost: 9000, skin: '#d0b0ff', back: '#9a70e0', belly: '#faf2ff', gill: '#3fc8e8', tip: '#b8f6ff', iris: '#7a3fe0', scarf: '#ffd24a', bag: '#4a2a80', fit: 'mago', hat: 'hechicero', pack: 'libro', c1: '#4a2fa8', c2: '#fff0a8', gillGlow: .7 },
   { id: 'dragon', name: 'Escamas', note: 'Todavía no aprende a echar fuego', cost: 12000, skin: '#5fd07a', back: '#2a8a5a', belly: '#fff0b0', gill: '#ff5a2a', tip: '#ffd24a', iris: '#ffb01e', scarf: '#ff5a2a', bag: '#1f6a48', fit: 'felpa', hat: 'cuernos', coat: 'dragon', pack: 'alasDragon', c1: '#e8502a', c2: '#ffd24a', free: 1 },
-  { id: 'robot', name: 'Tuercas', note: 'Funciona con dos flores por día', cost: 15000, skin: '#b8c4dc', back: '#8a98bc', belly: '#eef2ff', gill: '#2fb8ff', tip: '#a8f0ff', iris: '#2fe0ff', scarf: '#ffb01e', bag: '#4a5078', fit: 'robot', hat: 'antenaBot', coat: 'robot', pack: 'cohetes', c1: '#8f9cc0', c2: '#4dffb8', gillGlow: 1, free: 1 },
+  { id: 'robot', name: 'Tuercas', note: 'Su cara es una pantalla y cambia según lo que hace', cost: 15000, skin: '#f4f7ff', back: '#d4dcf2', belly: '#ffffff', gill: '#ff4f8f', tip: '#ffb8d8', iris: '#3fe8ff', scarf: '#ff7a3c', bag: '#4a5078', fit: 'robot', hat: 'antenaBot', coat: 'robot', pack: 'cohetes', screen: 1, c1: '#eef2ff', c2: '#3fe8ff', gillGlow: 1, free: 1 },
   { id: 'rey', name: 'Majestad', note: 'El ajolote más elegante de todo el lago', cost: 25000, skin: '#fff0c0', back: '#f0c860', belly: '#ffffff', gill: '#c01f6a', tip: '#ff9ad0', iris: '#8a2fc0', scarf: '#ffffff', bag: '#c01f3a', fit: 'rey', hat: 'corona', pack: 'capaReal', c1: '#6a2fb8', c2: '#ffd24a', gillGlow: .35, free: 1 }
 );
 
@@ -166,3 +166,30 @@ const Shine = {
   draw() { if (lotl.shine && lotl.root.visible && !Town.open) this.one(lotl.root, G.t, G.state === 'play'); for (const b of Race.bots) if (b.skin.shine && b.L.root.visible) this.one(b.L.root, G.t + b.ph, true); }
 };
 { const d = Glow.draw; Glow.draw = function (dt) { d.call(this, dt); Shine.draw(); }; }
+
+/* ---------- Cara de Tuercas: pantalla curva con píxeles de luz ----------
+   Cada dibujo es una mitad de la cara (se refleja del otro lado); # encendido, o rosa, . apagado. */
+const LED = {
+  ojos: ['...##.', '.#####', '######', '##++##', '##++##', '######', '.####.', '......'],
+  feliz: ['......', '......', '..##..', '.####.', '##..##', '#....#', '......', '......'],
+  golpe: ['......', '#...#.', '.#.#..', '..#...', '.#.#..', '#...#.', '......', '......'],
+  fuerza: ['......', '##....', '.###..', '...###', '.###..', '##....', '......', '......']
+};
+const ledAt = (x, y, out = .009) => { let z = -.46; while (botHead(x, y, z) > 0 && z < 0) z += .002; const n = new V3(x / .219, (y - .3) / .119, (z - .01) / .1537).normalize(); return [[x + n.x * out, y + n.y * out, z + n.z * out], n]; };
+function ledFace(head, s) {
+  const U = .0236, quad = cached('led', () => new T.PlaneGeometry(1, 1)), dot = (b, i, j, c, glow, oy = 0, size = .9) => { const [p, n] = ledAt((i + .5) * U, .285 + j * U, glow ? .0125 : .0105), X = new V3(0, 1, 0).cross(n).normalize(), e = new T.Euler().setFromRotationMatrix(new T.Matrix4().makeBasis(X, n.clone().cross(X), n)); b.add(quad, c, [p[0], p[1] - oy, p[2]], { s: [U * size, U * size, 1], r: [e.x, e.y, e.z], glow, shade: 1 }); };
+  const inside = (x, y) => { const qx = Math.abs(x) - .25, qy = Math.abs(y - .293) - .085; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - .085; };
+  // vidrio negro brillante con marco
+  joint(head, [0, 0, 0], b => b.sculpt((x, y, z) => Math.max(botHead(x, y, z) - .008, inside(x, y) * .9, z + .05), () => [.006, .009, .022], [-.4, .08, -.44], [.4, .5, -.02], .0135));
+  joint(head, [0, 0, 0], b => {
+    b.sculpt((x, y, z) => Math.max(Math.hypot(inside(x, y) - .008, botHead(x, y, z)) - .016, z + .06), () => C3('#4a5078'), [-.42, .06, -.46], [.42, .52, -.03], .0135);
+    for (let i = -14; i < 14; i++) for (let j = -7; j < 8; j++) if (inside((i + .5) * U, .285 + j * U) < -.02) dot(b, i, j, '#16294a', 0, 0, .62); // píxeles apagados
+    for (const k of [0, 1]) { const m = i => k ? i : -1 - i; for (const [i, j] of [[0, -5], [1, -5], [2, -5], [3, -4], [4, -3]]) dot(b, m(i), j, '#8ff6ff', 1.7); dot(b, m(0), -1, '#2a7f9a', .5); for (const [i, j] of [[9, -4], [10, -4], [11, -4], [10, -5], [9, -5]]) dot(b, m(i), j, '#ff5d9c', 1.5); } // sonrisa, nariz y cachetes rosados
+  });
+  const set = (name, at) => joint(head, [0, at, 0], b => LED[name].forEach((row, r) => [...row].forEach((ch, q) => { if (ch === '.') return; for (const k of [0, 1]) { const i = 4 + q; dot(b, k ? i : -1 - i, 5 - r, ch === '+' ? '#ffffff' : s.iris, ch === '+' ? 1.9 : 1.6, at); } })));
+  const eyes = set('ojos', .31), faces = { feliz: set('feliz', 0), golpe: set('golpe', 0), fuerza: set('fuerza', 0) }; for (const k in faces) faces[k].visible = false; return { eyes, faces, now: '' };
+}
+{ const anim = animLotl; animLotl = function (L, mode, t, dt, speed) {
+  anim(L, mode, t, dt, speed); if (!L.led) return; const b = L === lotl ? null : Race.bots.find(q => q.L === L), hurt = b ? b.slow > 0 : G.state === 'play' && (P.stumble > 0 || Race.active && Race.slow > 0) || mode === 'hit' || G.state === 'over' && !Race.active;
+  const n = hurt ? 'golpe' : ['jump', 'fly', 'fiesta'].includes(mode) ? 'feliz' : mode === 'slide' || b && b.boost > 0 || !b && Race.active && Race.boost > 0 ? 'fuerza' : ''; if (n === L.led.now) return; L.led.now = n; L.led.eyes.visible = !n; for (const k in L.led.faces) L.led.faces[k].visible = k === n;
+}; }

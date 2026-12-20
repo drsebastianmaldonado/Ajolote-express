@@ -74,6 +74,7 @@ const spotted = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; let m = 0; fo
 
 /* disfraces.js agrega aquí trajes, dibujos de piel y cosas para la espalda */
 const FITS = {}, COAT = {}, PACK = {};
+const botHead = (x, y, z) => ell(x, y, z, 0, .3, .01, .468, .345, .392);
 function makeLotl(s) {
   const F = FITS[s.fit], coat = COAT[s.coat];
   const root = new T.Group(), body = new T.Group(); root.add(body);
@@ -126,7 +127,7 @@ function makeLotl(s) {
 
   /* Cabeza: cráneo, hocico y mejillas fundidos, con aleta en la nuca */
   const head = new T.Group(); head.position.set(0, .6, -.02); body.add(head);
-  const skull = (x, y, z) => { const ax = Math.abs(x); let d = ell(x, y, z, 0, .29, .01, .455, .335, .37); d = fuse(d, ell(x, y, z, 0, .165, -.19, .31, .155, .2), .12); d = fuse(d, ell(ax, y, z, .27, .16, -.13, .14, .115, .14), .1); d = fuse(d, ell(ax, y, z, .23, .42, -.22, .12, .06, .08), .09); d = fuse(d, ell(x, y, z, 0, .54, .2, .035, .13, .22), .07); return fuse(d, ell(ax, y, z, .4, .33, .05, .085, .16, .1), .07); };
+  const skull = s.screen ? botHead : (x, y, z) => { const ax = Math.abs(x); let d = ell(x, y, z, 0, .29, .01, .455, .335, .37); d = fuse(d, ell(x, y, z, 0, .165, -.19, .31, .155, .2), .12); d = fuse(d, ell(ax, y, z, .27, .16, -.13, .14, .115, .14), .1); d = fuse(d, ell(ax, y, z, .23, .42, -.22, .12, .06, .08), .09); d = fuse(d, ell(x, y, z, 0, .54, .2, .035, .13, .22), .07); return fuse(d, ell(ax, y, z, .4, .33, .05, .085, .16, .1), .07); };
   joint(head, [0, 0, 0], b => {
     b.sculpt(skull, (x, y, z) => {
       let c = mix3(col.skin, col.back, sstep(-.02, .34, z * .8 + (y - .3) * .55) * .85);
@@ -137,6 +138,7 @@ function makeLotl(s) {
     }, [-.56, -.04, -.45], [.56, .72, .47], .0215);
     // boca sonriente con lengua, nariz y cejas
     const face = (x, y) => { let z = -.5; while (skull(x, y, z) > .002 && z < 0) z += .004; return z; };
+    if (s.screen) { dressHead(b, s, face); return; } // la cara va en la pantalla
     const mz = face(0, .15);
     b.sculpt((x, y, z) => Math.max(ell(x, y, z, 0, .175, mz + .004, .088, .07, .03), y - .176 - x * x * 2.4) * .8, (x, y, z) => mix3(C3('#7a1836'), C3('#ff7d92'), sstep(.142, .126, y + x * x * 3)), [-.12, .08, mz - .05], [.12, .22, mz + .06], .0085);
     b.tube([-1, -.6, 0, .6, 1].map(k => [k * .118, .178 + k * k * .034, face(k * .118, .178 + k * k * .034) - .003]), .0095, .0095, '#4a1a2c', '#4a1a2c', { seg: 16, rad: 6 });
@@ -145,7 +147,8 @@ function makeLotl(s) {
   });
   /* Mirada decidida: ojos rasgados, pupila alargada y párpado pesado; se cierran para parpadear */
   const EX = .222, EYY = .315, EZ = -.292, YAW = -.42;
-  const eyes = joint(head, [0, EYY, 0], b => {
+  const led = s.screen ? ledFace(head, s) : null;
+  const eyes = led ? led.eyes : joint(head, [0, EYY, 0], b => {
     for (const k of [-1, 1]) {
       const p = [k * EX, 0, EZ], r = [0, k * YAW, 0];
       b.orb(p, [.092, .08, .07], r, (x, y, z) => {
@@ -158,7 +161,7 @@ function makeLotl(s) {
       const q = new V3(-.24 * .092, .16 * .08, -.97 * .071).applyEuler(new T.Euler(...r)); b.orb([p[0] + q.x, q.y, p[2] + q.z], [.0115, .0125, .006], r, () => [1, 1, 1, .6], 12);
     }
   }, EYE);
-  joint(head, [0, 0, 0], b => {
+  if (!led) joint(head, [0, 0, 0], b => {
     for (const k of [-1, 1]) {
       const cs = Math.cos(k * YAW), sn = Math.sin(k * YAW);
       // párpado superior inclinado hacia la nariz y párpado inferior fino
@@ -208,7 +211,7 @@ function makeLotl(s) {
   for (const k of [-1, 1]) kite.add(cyl(.012, .012, 1.5, 4), '#fff6e4', [k * .2, -.85, -.5], { r: [.85, 0, k * .12] });
   const kiteM = kite.mesh(); kiteM.position.set(0, 2.15, -.35); kiteM.rotation.x = -1.05; kiteM.scale.setScalar(.8); kiteM.visible = false; root.add(kiteM);
   root.scale.setScalar(1.12);
-  return { shine: s.shine, root, body, head, eyes, gills, arms, legs, tail, tails, kite: kiteM, ph: 0, flip: 0, blink: 2 };
+  return { shine: s.shine, led, root, body, head, eyes, gills, arms, legs, tail, tails, kite: kiteM, ph: 0, flip: 0, blink: 2 };
 }
 
 /* Lo que cada quien lleva en la cabeza */
