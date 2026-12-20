@@ -43,7 +43,7 @@ class Remote extends Racer {
 }
 
 const Online = {
-  state: '', links: [], use: 15, q: 0, id: '', code: '', host: false, seen: new Map(), timer: 0, t0: 0, ready: 0, go: 0, room: '', slots: [], slot: 0, mode: '', note: '',
+  state: '', other: 0, links: [], use: 15, q: 0, id: '', code: '', host: false, seen: new Map(), timer: 0, t0: 0, ready: 0, go: 0, room: '', slots: [], slot: 0, mode: '', note: '',
   topic(x) { return `ajolote-expres/n${NET}/${x}`; },
   nick() { const n = save.nick; if (!Array.isArray(n) || !NICK_A[n[0]] || !NICK_B[n[1]] || !(n[2] > 0 && n[2] < 100)) { save.nick = [Math.random() * NICK_A.length | 0, Math.random() * NICK_B.length | 0, 1 + (Math.random() * 99 | 0)]; store(); } return save.nick; },
   reroll() { save.nick = null; this.nick(); this.card(); Sound.play('lane'); },
@@ -59,20 +59,23 @@ const Online = {
   here() { return this.state === 'corre' ? this.topic('r/' + this.room) : this.lobby(); },
   connect(i, wait = 900) {
     const mark = this.id, again = () => { if (this.id !== mark || !this.alive()) return; this.links[i] = null; setTimeout(() => { if (this.id === mark && this.alive() && !this.links[i]) this.connect(i, Math.min(8000, wait * 1.7)); }, wait); }; let l = null;
-    try { l = new Mqtt(BROKERS[i], 'ajo' + this.id + (Math.random() * 1e4 | 0), { open: () => { if (this.links[i] !== l) { l.close(); return; } wait = 900; if (this.state === 'conecta' || this.state === 'falla') { this.state = 'busca'; this.t0 = performance.now(); } l.sub(this.here()); if (this.state === 'busca') this.tick(); }, close: () => { if (this.links[i] === l) again(); }, msg: (t, m) => { if (this.links[i] === l) this.hear(t, m); } }); } catch (e) { again(); return; } this.links[i] = l;
+    try { l = new Mqtt(BROKERS[i], 'ajo' + this.id + (Math.random() * 1e4 | 0), { open: () => { if (this.links[i] !== l) { l.close(); return; } wait = 900; if (this.state === 'conecta' || this.state === 'falla') { this.state = 'busca'; this.t0 = performance.now(); } l.sub(this.here()); l.sub(this.hail()); if (this.state === 'busca') this.tick(); }, close: () => { if (this.links[i] === l) again(); }, msg: (t, m) => { if (this.links[i] === l) this.hear(t, m); } }); } catch (e) { again(); return; } this.links[i] = l;
   },
   /* un enlace mudo está muerto (pasa al volver de otra aplicación): se tira y se hace de nuevo */
   check() { const now = performance.now(); this.links.forEach((l, i) => { if (l && now - l.last > (l.up ? 7000 : 12000)) { this.links[i] = null; l.close(); this.connect(i); } }); },
 
   /* ---- sala de espera: pública (code vacío) o con código de amigos ---- */
   find(code = '', host = false) {
+    this.other = 0; Update.latest().then(v => { if (v > VER && ['conecta', 'busca', 'falla'].includes(this.state)) { try { sessionStorage.setItem('ajolote-sala', JSON.stringify([code, host])); } catch (e) { /* nada */ } Update.reload(v); } });
     this.leave(); Race.stop(); if (G.state !== 'menu') toMenu(); Object.assign(this, { code, host, mode: code ? 'amigos' : 'publica', state: 'conecta', id: Math.random().toString(36).slice(2, 12).padEnd(8, '0'), t0: performance.now(), ready: 0, note: '', patience: rnd(6500, 10000) }); this.seen.clear(); show('sala'); this.paint(); this.q = 0; BROKERS.forEach((_, i) => this.connect(i)); this.timer = setInterval(() => this.tick(), 450);
   },
+  /* canal común a todas las versiones: solo sirve para darse cuenta de que alguien tiene otra */
+  hail() { return 'ajolote-expres/version/' + (this.code || 'sala'); },
   lobby() { return this.topic(this.code ? 'amigos/' + this.code : 'sala'); },
   /* quiénes están esperando ahora, siempre en el mismo orden para todos */
   people() { const now = performance.now(); for (const [k, p] of this.seen) if (now - p.t > (this.code ? 6000 : 2800)) this.seen.delete(k); return [this.me(), ...this.seen.values()].sort((a, b) => a.i < b.i ? -1 : 1); },
   tick() {
-    this.check(); if (this.state === 'conecta' && performance.now() - this.t0 > (this.code ? 14000 : 7500)) { if (!this.code) { this.alone(); return; } this.state = 'falla'; } if (this.state !== 'busca') { this.paint(); return; } this.pub(this.lobby(), { k: 'h', ...this.me() }); const all = this.people(), now = performance.now(), wait = now - this.t0;
+    this.check(); if (this.state === 'conecta' && performance.now() - this.t0 > (this.code ? 14000 : 7500)) { if (!this.code) { this.alone(); return; } this.state = 'falla'; } if (this.state !== 'busca') { this.paint(); return; } this.pub(this.lobby(), { k: 'h', ...this.me() }); this.pub(this.hail(), { k: 'v', i: this.id, v: VER }); const all = this.people(), now = performance.now(), wait = now - this.t0;
     if (!this.code) { // sala pública: arma la carrera quien tiene el primer lugar de la lista
       if (all.length < 2) { this.ready = 0; if (wait > this.patience) { this.alone(); return; } } else if (all[0].i === this.id) { if (!this.ready) this.ready = now + 5500; if (all.length >= 4 && now > this.ready - 4000 || now > this.ready) { this.launch(all); return; } }
     } this.paint();
@@ -85,7 +88,7 @@ const Online = {
   },
   start() { const all = this.people(); if (this.state === 'busca' && this.host && all.length > 1) this.launch([this.me(), ...all.filter(p => p.i !== this.id)]); },
   hear(t, m) {
-    if (!m || typeof m !== 'object') return;
+    if (!m || typeof m !== 'object') return; if (m.k === 'v') { const v = num(m.v, 1, 9999); if (this.state === 'busca' && m.i !== this.id && v !== null && v !== VER) this.other = { v, t: performance.now() }; return; }
     if (this.state === 'busca') { if (m.k === 'h') { const p = this.quien(m); if (p && p.i !== this.id && this.seen.size < 40) this.seen.set(p.i, { ...p, t: performance.now() }); } else if (m.k === 'b') this.seen.delete(m.i); else if (m.k === 'g') this.begin(m); return; }
     if (this.state !== 'corre' || t !== this.topic('r/' + this.room)) return;
     if (m.k === 's' && Array.isArray(m.a)) { for (const a of m.a.slice(0, 4)) { const b = Array.isArray(a) && Race.bots.find(q => q.slot === a[0]); if (b instanceof Remote && (b.id === m.i || b.bot && m.i === this.slots[this.boss].i)) b.get(a, m.q); } } else if (m.k === 'o' && GEARS.includes(m.o)) { // alguien tiró un objeto
@@ -116,8 +119,8 @@ const Online = {
   /* ---- pantalla de la sala ---- */
   paint() {
     if (document.body.dataset.view !== 'sala') return; const s = this.state, all = s === 'corre' || s === 'solo' ? this.slots : s === 'busca' ? this.people() : [this.me()], n = all.length, frd = !!this.code;
-    $('o-titulo').textContent = s === 'corre' || s === 'solo' && n > 3 ? '¡Rivales listos!' : frd ? 'Sala de amigos' : 'Buscando rivales'; $('o-estado').textContent = { conecta: 'Conectando…', busca: frd ? this.host ? n > 1 ? 'Cuando estén todos, toca Empezar' : 'Pásales este código a tus amigos' : n > 1 ? 'Esperando a que empiece quien creó la sala' : performance.now() - this.t0 > 9000 ? 'Todavía no veo esa sala. Revisa el código y que tu amigo tenga el juego abierto en la sala' : 'Buscando esa sala…' : n > 1 ? '¡Ya hay rivales! Esperando a más…' : 'Buscando rivales…', corre: 'La carrera empieza enseguida', solo: n < 4 ? '¡Ya hay rivales! Esperando a más…' : 'La carrera empieza enseguida', falla: 'No logro conectarme. Sigo intentando; prueba con otro wifi o con datos' }[s] || '';
-    const li = p => p ? `<li class="${p.i === this.id ? 'yo' : ''}">${fig('s:' + p.s, skinOf(p.s).skin)}<b>${p.i === this.id ? 'Tú' : nickText(p.n)}</b>${Rank.badge(p.r || 0, 'mini')}</li>` : `<li class="vacio"><i class="fig"></i><b>Esperando</b></li>`, html = [0, 1, 2, 3].map(i => li(all[i])).join(''); if (html !== this.html) { this.html = html; $('o-lista').innerHTML = html; }
+    $('o-titulo').textContent = s === 'corre' || s === 'solo' && n > 3 ? '¡Rivales listos!' : frd ? 'Sala de amigos' : 'Buscando rivales'; $('o-estado').textContent = { conecta: 'Conectando…', busca: frd ? this.host ? n > 1 ? 'Cuando estén todos, toca Empezar' : 'Pásales este código a tus amigos' : n > 1 ? 'Esperando a que empiece quien creó la sala' : performance.now() - this.t0 > 9000 ? 'Todavía no veo esa sala. Revisa el código y que tu amigo tenga el juego abierto en la sala' : 'Buscando esa sala…' : n > 1 ? '¡Ya hay rivales! Esperando a más…' : 'Buscando rivales…', corre: 'La carrera empieza enseguida', solo: n < 4 ? '¡Ya hay rivales! Esperando a más…' : 'La carrera empieza enseguida', falla: /github\.io$|^localhost$/.test(location.hostname) ? 'No logro conectarme. Sigo intentando; prueba con otro wifi o con datos' : 'Desde esta página no se puede jugar online. Abre el juego en drsebastianmaldonado.github.io/Ajolote-express' }[s] || '';
+    const dif = this.other && performance.now() - this.other.t < 6000 ? this.other.v : 0, av = $('o-aviso'); av.hidden = !dif || !frd; if (dif) av.textContent = dif < VER ? 'Tu amigo tiene una versión vieja del juego. Dile que lo cierre y lo abra de nuevo' : 'Tu juego quedó viejo: ciérralo y ábrelo de nuevo'; const li = p => p ? `<li class="${p.i === this.id ? 'yo' : ''}">${fig('s:' + p.s, skinOf(p.s).skin)}<b>${p.i === this.id ? 'Tú' : nickText(p.n)}</b>${Rank.badge(p.r || 0, 'mini')}</li>` : `<li class="vacio"><i class="fig"></i><b>Esperando</b></li>`, html = [0, 1, 2, 3].map(i => li(all[i])).join(''); if (html !== this.html) { this.html = html; $('o-lista').innerHTML = html; }
     $('o-codigo').hidden = !frd || s === 'corre'; $('o-codigo').querySelector('b').textContent = this.code; const b = $('o-empezar'); b.hidden = !(frd && this.host && s === 'busca'); b.disabled = n < 2; $('o-rueda').hidden = !(['conecta', 'busca', 'falla'].includes(s) || s === 'solo' && n < 4); $('o-compartir').hidden = !(frd && this.host && s === 'busca');
   },
   press() { this.start(); },
@@ -125,7 +128,7 @@ const Online = {
   create() { this.find(String(1000 + (Math.random() * 9000 | 0)), true); },
   /* manda el link con el código adentro: quien lo abre entra directo a la sala */
   async share() { const url = `${JUEGO}?sala=${this.code}`, text = `¡Corre conmigo en Ajolote Exprés! Sala ${this.code}`, b = $('o-compartir'); try { if (navigator.share && TOUCH) await navigator.share({ text, url }); else { await navigator.clipboard.writeText(`${text}: ${url}`); b.lastChild.textContent = '¡Link copiado!'; setTimeout(() => { b.lastChild.textContent = 'Enviar a mis amigos'; }, 1800); } } catch (e) { /* canceló */ } },
-  invite() { const m = /[?&]sala=(\d{4})(?!\d)/.exec(location.search); if (!m) return; history.replaceState(null, '', location.pathname); this.find(m[1], false); },
+  invite() { try { const g = JSON.parse(sessionStorage.getItem('ajolote-sala')); sessionStorage.removeItem('ajolote-sala'); if (Array.isArray(g) && /^(\d{4})?$/.test(g[0])) { this.find(g[0], g[1] === true); return; } } catch (e) { /* nada */ } const m = /[?&]sala=(\d{4})(?!\d)/.exec(location.search); if (!m) return; history.replaceState(null, '', location.pathname); this.find(m[1], false); },
   again() { const { code, host } = this; this.find(code, host); }
 };
 

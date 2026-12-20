@@ -1,12 +1,13 @@
 'use strict';
 /* Ajolote Exprés sin conexión: guarda el juego entero en el celular.
    Al publicar cambios en el juego, subir VERSION para que los celulares bajen la versión nueva. */
-const VERSION = 'ajolote-v15';
+const VERSION = 'ajolote-v16';
 const LOCAL = [
   './',
   'index.html',
   'manifest.webmanifest',
   'css/style.css',
+  'js/version.js',
   'js/engine.js',
   'js/movil.js',
   'js/models.js',
@@ -101,6 +102,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const mine = url.origin === location.origin;
+  if (mine && url.pathname.endsWith('/sw.js')) return; // la pregunta por la última versión va siempre al servidor
   const extra = /^(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/.test(url.hostname);
   if (!mine && !extra) return;
   e.respondWith((async () => {

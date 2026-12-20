@@ -539,6 +539,7 @@ function show(v) {
   document.body.dataset.view = v; VIEWS.forEach(n => { $(n).hidden = n !== v; });
   if (v === 'menu') { Menu.draw(); }
   if (v !== 'pueblo' && v !== 'abierto' && Town.open) Town.leave();
+  if (v === 'ayuda') $('o-version').textContent = 'Versión ' + VER;
   if (v === 'ayuda') $('b-recuperar').hidden = !backup();
   if (v === 'logros') Logros.draw();
   if (v === 'desafio') Daily.draw(); if (v === 'carrera') { Race.intro(); Online.card(); Rank.card(); } if (v === 'ruleta') Wheel.draw(); if (v === 'rangos') Rank.list(); if (v === 'sala') Online.html = '';
