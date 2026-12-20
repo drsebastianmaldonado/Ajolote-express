@@ -1,7 +1,7 @@
 'use strict';
 /* Ajolote Exprés sin conexión: guarda el juego entero en el celular.
    Al publicar cambios en el juego, subir VERSION para que los celulares bajen la versión nueva. */
-const VERSION = 'ajolote-v11';
+const VERSION = 'ajolote-v12';
 const LOCAL = [
   './',
   'index.html',
@@ -66,7 +66,7 @@ const REMOTE = [
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(VERSION);
-    await c.addAll(LOCAL);
+    await c.addAll(LOCAL.map(u => new Request(u, { cache: 'reload' }))); // siempre del servidor, no de una copia vieja del navegador
     // motor 3D y letras: si fallan, se guardan la primera vez que se usen
     await Promise.all(REMOTE.map(async u => {
       try {

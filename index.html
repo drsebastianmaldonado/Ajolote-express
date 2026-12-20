@@ -158,6 +158,7 @@
   <p id="o-estado" role="status"></p>
   <div id="o-rueda" aria-hidden="true"><i></i><i></i><i></i></div>
   <ul id="o-lista"></ul>
+  <button id="o-compartir" data-do="compartir" hidden><svg aria-hidden="true"><use href="#i-carta"/></svg>Enviar a mis amigos</button>
   <button class="main" id="o-empezar" data-do="empezar" hidden>Empezar</button>
 </div></section>
 
@@ -351,7 +352,9 @@ addEventListener('error', () => {
 <script src="js/game.js"></script>
 <script>
 /* App instalable: guarda el juego para jugar sin internet */
-if ('serviceWorker' in navigator && location.hostname !== 'localhost') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if ('serviceWorker' in navigator && location.hostname !== 'localhost') { const had = !!navigator.serviceWorker.controller; let done = false; addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  // llegó una versión nueva: si está en el menú, se carga sola
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || done) return; done = true; const go = () => { if (G.state === 'menu' && document.body.dataset.view === 'menu') location.reload(); else setTimeout(go, 1500); }; go(); }); }
 </script>
 </body>
 </html>

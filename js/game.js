@@ -632,7 +632,7 @@ const DO = {
   askreset() { show('reinicio'); },
   reset() { try { localStorage.setItem(BACKUP_KEY, JSON.stringify(save)); } catch (e) { /* sin almacenamiento */ } loadGame(FRESH); },
   restore() { const old = backup(); if (!old) return; try { localStorage.removeItem(BACKUP_KEY); } catch (e) { /* sin almacenamiento */ } loadGame(old); },
-  race() { show('carrera'); }, racego() { Race.online ? Online.again() : Race.play(); }, bots() { Race.stop(); Race.play(); }, online() { Online.find(); }, nick() { Online.reroll(); }, amigos() { show('amigos'); }, crear() { Online.create(); }, entrar() { Online.join(); }, empezar() { Online.press(); }, salasale() { Online.leave(); show('carrera'); }, play() { Daily.stop(); Race.stop(); startRun(); }, again() { Race.active ? Race.online ? Online.again() : Race.play() : Daily.active ? Daily.play() : startRun(); }, daily() { show('desafio'); }, dailygo() { Daily.play(); }, pause, resume, skip: finish, board: useBoard,
+  race() { show('carrera'); }, racego() { Race.online ? Online.again() : Race.play(); }, bots() { Race.stop(); Race.play(); }, online() { Online.find(); }, nick() { Online.reroll(); }, amigos() { show('amigos'); }, crear() { Online.create(); }, entrar() { Online.join(); }, empezar() { Online.press(); }, compartir() { Online.share(); }, salasale() { Online.leave(); show('carrera'); }, play() { Daily.stop(); Race.stop(); startRun(); }, again() { Race.active ? Race.online ? Online.again() : Race.play() : Daily.active ? Daily.play() : startRun(); }, daily() { show('desafio'); }, dailygo() { Daily.play(); }, pause, resume, skip: finish, board: useBoard,
   revive() { clearInterval(reviveTimer); revive(); },
   menu() { if (G.state === 'pause') { Pause.stop(); finish(true); } toMenu(); }, party() { G.state = 'over'; show('over'); },
   town() { if (G.state !== 'menu') toMenu(); Town.enter((Town.goal() || { z: 0 }).z); show('pueblo'); Town.ui(); }, townnext() { Town.go(1); }, townprev() { Town.go(-1); }, townbuy() { Town.buy(); }, giftwear() { save.skin = GIFT[Town.gift]; wear(save.skin); Town.guest = null; store(); Sound.play('buy'); $('n-usar').hidden = true; parts.burst(-3, 1.5, -3.5, C_PARTY, 30, 5); }, townback() { show('pueblo'); Town.ui(); }, towngo() { const z = Town.gift; Route.once = z; show('menu'); startRun(); },
@@ -683,6 +683,6 @@ function boot() {
   ZONES.forEach((_, i) => warm.push('bank:' + i, 'bankl:' + i));
   for (let v = 0; v < BOATS; v++) { LEN.forEach(l => warm.push(`barge:${l}:${v}`)); [9, 14].forEach(l => warm.push(`barge:${l}:${v}:m`)); if (v < 4) warm.push('ramp:' + v); }
   const ms = warm.map(k => Pool.get(k)); draw(.016, 0); ms.forEach(m => Pool.put(m));
-  show('menu'); document.body.classList.add('ready'); Upright.check(); requestAnimationFrame(frame);
+  show('menu'); document.body.classList.add('ready'); Upright.check(); requestAnimationFrame(frame); Online.invite();
 }
 boot();
