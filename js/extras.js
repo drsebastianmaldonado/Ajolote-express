@@ -85,10 +85,10 @@ const Album = {
     const css = c => '#' + c.clone().convertLinearToSRGB().getHexString();
     const card = (w, on, has, bg, name) => `<li><button data-world="${w}" ${has ? '' : 'disabled'} aria-pressed="${on}"><i style="background:${bg}"></i><span>${name}</span></button></li>`;
     $('a-list').innerHTML = card(-1, save.world < 0, true, 'conic-gradient(from 45deg,#ff5d8f,#ffc42e,#35cfc0,#1c8fd0,#7c3fa0,#ff5d8f)', 'Al azar') + ZONES.map((w, z) => {
-      if (z >= XMAS) return ''; // los mundos de temporada van y vienen: no tienen postal
+      if (seasonal(z) || inSpace(z)) return ''; // los mundos de temporada van y vienen: no tienen postal
       const has = save.cards.includes(z) && Town.isOpen(z);
       return card(z, save.world === z, has, has ? this.art(z) : '#23173f', has ? w.name : Town.isOpen(z) ? 'Por descubrir' : 'Cerrado');
     }).join('');
-    $('a-msg').textContent = `Tienes ${save.cards.length} de ${XMAS} postales. Toca una para empezar ahí. Los mapas cerrados se abren construyendo en el pueblo.`;
+    $('a-msg').textContent = `Tienes ${save.cards.length} de ${TOWN_ORDER.length} postales. Toca una para empezar ahí. Los mapas cerrados se abren construyendo en el pueblo.`;
   }
 };

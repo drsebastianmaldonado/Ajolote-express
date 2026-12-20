@@ -102,7 +102,7 @@ const Mech = {
     const c = this.cur; if (!c) return;
     if (G.dist > c.b + 14) { this.clear(); return; } if (G.dist < c.a) return;
     if (!this.shown) {
-      this.shown = true; const [t, h] = this.INFO[c.z]; toast(t); hint(h); Sound.play('power'); $('t-evento').firstElementChild.textContent = ['Nenúfares', 'Reparto', 'Faroles', 'Lianas', 'Techo', 'Erupción', 'Pista'][c.z];
+      this.shown = true; const [t, h] = this.INFO[c.z]; toast(t); hint(h); Sound.play('power'); $('t-evento').firstElementChild.textContent = ['Nenúfares', 'Reparto', 'Faroles', 'Lianas', 'Techo', 'Erupción', 'Pista'][c.z] || this.INFO[c.z][3];
       if (Events.id) Events.end(); if (P.flying) { timers.papalote = 0; P.flying = false; P.vy = 0; P.ground = false; } P.grace = Math.max(P.grace, .6);
     }
     this.flip = c.z === 4 ? damp(this.flip, G.dist > c.a + 2 && G.dist < c.b - 4 ? 1 : 0, 7, dt) : 0;

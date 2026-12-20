@@ -18,10 +18,12 @@ Funciona en el navegador, en computadora y en celular (parado). No hay que insta
 
 ## Qué tiene
 
-- Siete mundos que se abren construyendo el pueblo, cada uno con su música y su mecánica especial
+- Nueve mundos que se abren construyendo el pueblo, cada uno con su música y su mecánica especial
 - Dos batallas contra jefes, una de ellas bajo el agua
 - Desafío diario, eventos sorpresa, misiones y logros
 - Mundos de temporada: Villa Navidad en diciembre y Feria de Año Nuevo en enero
+- Viaje a la Luna: junta combustible, súbete al cohete y cruza el espacio con poca gravedad, agujeros negros y constelaciones
+- Cajas sorpresa con flores y cartas, y una pausa con burbujas, chistes y modo foto
 - Ajolotes y tablas para coleccionar
 
 El avance se guarda en el navegador de cada persona.

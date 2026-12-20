@@ -72,7 +72,7 @@ Object.assign(Xmas, {
   S() { return this.season() || SEASONS.navidad; },
   on() { return !!this.season(); },
   days() { const d = new Date(); return Math.max(1, Math.ceil((new Date(d.getFullYear(), d.getMonth() + 1, 1) - d) / 864e5)); },
-  at(d) { return Route.legs.length > 0 && zoneAt(d) >= XMAS; },
+  at(d) { return Route.legs.length > 0 && seasonal(zoneAt(d)); },
   give(n) { save[this.S().key] += n; },
   /* iconos y textos según la temporada */
   dress() { const s = this.S(); for (const id of ['h-canes', 'r-canes']) $(id).parentElement.querySelector('use').setAttribute('href', '#i-' + s.icon); $('r-dulce').textContent = `${s.many}${s.id === 'navidad' ? ' de caramelo' : ' de la feria'}`; const t = $('s-navidad'); t.textContent = s.tab; t.style.setProperty('--temp', s.color); $('nevada').classList.toggle('feria', s.id === 'feria'); },

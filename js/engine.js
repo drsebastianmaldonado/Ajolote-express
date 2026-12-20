@@ -23,7 +23,7 @@ const U = {
   uShal: { value: new T.Color() },
   uFoam: { value: new T.Color() },
   uHor: { value: new T.Color() },
-  uCave: { value: 0 }, uLava: { value: 0 }, uErupt: { value: 0 }, // cuánto pesan la luz de la cueva y la del volcán
+  uCave: { value: 0 }, uLava: { value: 0 }, uErupt: { value: 0 }, uSand: { value: 0 }, uNeon: { value: 0 }, uSpace: { value: 0 }, // cuánto pesan la luz de la cueva y la del volcán
   uSea: { value: 0 } // 1 bajo el agua: la red de luz baja sobre todo
 };
 
@@ -65,6 +65,10 @@ float caus(vec2 p, float t){ p += vec2(sin(p.y * 1.3 + t), cos(p.x * 1.1 - t * 0
    w = posición en el mundo, n = normal en el mundo, z = metro del camino. js/luz.js usa las mismas posiciones */
 const ENVL = `
 vec3 gem(float i){ i = mod(i, 4.0); return i < 0.5 ? vec3(0.02, 0.55, 1.0) : i < 1.5 ? vec3(0.34, 0.12, 1.0) : i < 2.5 ? vec3(1.0, 0.09, 0.48) : vec3(0.05, 1.0, 0.45); }
+vec3 neonCol(float i){ i = mod(i, 5.0); return i < 0.5 ? vec3(0.02, 0.70, 1.0) : i < 1.5 ? vec3(1.0, 0.05, 0.52) : i < 2.5 ? vec3(0.42, 0.10, 1.0) : i < 3.5 ? vec3(1.0, 0.50, 0.05) : vec3(0.05, 1.0, 0.50); }
+vec3 neonLight(vec3 w, vec3 n, float z, float t){ float c = floor(z / 8.0), zc = (c + 0.5) * 8.0, win = smoothstep(4.5, 1.0, abs(z - zc)); vec3 sum = vec3(0.0);
+  for (int i = 0; i < 2; i++) { float s = i == 0 ? -1.0 : 1.0; vec3 d = vec3(s * 7.0, 3.2, zc) - vec3(w.x, w.y, z); float q = dot(d, d); sum += neonCol(c * 2.0 + (s > 0.0 ? 3.0 : 0.0)) * win * (0.35 + 0.65 * max(0.0, dot(n, d / sqrt(q + 0.01)))) * 4.2 / (1.0 + q * 0.085) * (0.82 + 0.18 * sin(t * 5.9 + c)); }
+  return sum; }
 vec3 envLight(vec3 w, vec3 n, float z, float t, float cave, float lava){ vec3 sum = vec3(0.0);
   if (cave > 0.0) { float c = floor(z / 11.0), zc = (c + 0.5) * 11.0, win = smoothstep(5.5, 1.5, abs(z - zc));
     for (int i = 0; i < 2; i++) { float s = i == 0 ? -1.0 : 1.0; vec3 d = vec3(s * 6.6, 1.5, zc) - vec3(w.x, w.y, z); float q = dot(d, d); sum += gem(c * 3.0 + (s > 0.0 ? 1.0 : 0.0)) * win * (0.35 + 0.65 * max(0.0, dot(n, d / sqrt(q + 0.01)))) * 3.4 / (1.0 + q * 0.14) * (0.85 + 0.15 * sin(t * 1.3 + c * 2.0 + s)) * cave; }
@@ -82,6 +86,14 @@ const envMat = textured => `
       float g = h3(floor(eW * 9.0)); totalEmissiveRadiance += vec3(0.6, 0.85, 1.0) * step(0.988, g) * wall * pow(0.5 + 0.5 * sin(seaT * 2.5 + g * 900.0), 6.0) * 1.1 * uCave; }
     if (uLava > 0.0) { float a = n3(vec3(eW.xz * 0.55, 3.0)) * 0.7 + n3(vec3(eW.xz * 1.5, 9.0)) * 0.3, crack = smoothstep(0.035, 0.0, abs(a - 0.5)) * smoothstep(0.75, 0.95, nW.y) * smoothstep(0.75, 0.35, vW.y) * side * step(vGlow, 0.05) * (1.0 - smoothstep(40.0, 100.0, dv));
       totalEmissiveRadiance += mix(vec3(1.0, 0.16, 0.01), vec3(1.0, 0.62, 0.12), crack) * crack * (1.1 + 0.4 * sin(seaT * 1.4 + eW.z * 0.4)) * uLava; }` : ''} }
+  if (uSand + uNeon + uSpace > 0.0) { vec3 nW = normalize((vec4(normal, 0.0) * viewMatrix).xyz), eW = vec3(vW.xy, vW.z - seaD);
+    if (uNeon > 0.0) totalEmissiveRadiance += diffuseColor.rgb * neonLight(vW, nW, eW.z, seaT) * uNeon;
+  ${textured ? `float dv = length(vViewPosition), side = smoothstep(5.0, 5.6, abs(vW.x)), flat1 = smoothstep(0.85, 0.97, nW.y) * smoothstep(0.75, 0.4, vW.y) * side;
+    if (uSand > 0.0) { vec2 q = eW.xz + vec2(n3(vec3(eW.xz * 0.35, 1.0)), n3(vec3(eW.xz * 0.35, 7.0))) * 2.2; float rip = sin(q.y * 5.2 + q.x * 1.6) * 0.5 + 0.5; diffuseColor.rgb *= 1.0 + (rip - 0.5) * 0.30 * flat1 * (1.0 - smoothstep(25.0, 60.0, dv)) * uSand; float g = h3(floor(eW * 14.0)); totalEmissiveRadiance += vec3(1.0, 0.9, 0.6) * step(0.991, g) * side * smoothstep(0.2, 0.5, dot(vColor, vec3(0.33))) * pow(0.5 + 0.5 * sin(seaT * 3.0 + g * 900.0), 8.0) * (1.0 - smoothstep(20.0, 45.0, dv)) * uSand; }
+    if (uNeon > 0.0) { vec2 g = abs(fract(eW.xz * 0.5) - 0.5); float line = smoothstep(0.035 + dv * 0.0006, 0.0, min(g.x, g.y)) * flat1 * step(vGlow, 0.05); float run = pow(0.5 + 0.5 * sin(eW.z * 0.35 + seaT * 5.9), 6.0); totalEmissiveRadiance += mix(vec3(0.05, 0.55, 0.95), vec3(0.95, 0.10, 0.65), 0.5 + 0.5 * sin(eW.z * 0.06)) * line * (0.35 + 1.5 * run) * (1.0 - smoothstep(45.0, 100.0, dv)) * uNeon; }
+    if (uSpace > 0.0) { float g = h3(floor(eW * 10.0)); totalEmissiveRadiance += mix(vec3(0.5, 0.7, 1.0), vec3(1.0, 0.7, 1.0), fract(g * 77.0)) * step(0.989, g) * side * pow(0.5 + 0.5 * sin(seaT * 2.0 + g * 900.0), 5.0) * (1.0 - smoothstep(25.0, 55.0, dv)) * uSpace; }` : ''} }
+  ${textured ? `if (vGlow > 1.9 && vGlow < 2.3) { totalEmissiveRadiance -= vColor * vGlow * uGlow; vec3 nF = normalize((vec4(normal, 0.0) * viewMatrix).xyz); // fachada con ventanas
+    if (abs(nF.y) < 0.5) { vec2 q = vec2(abs(nF.x) > 0.5 ? vP.z : vP.x, vP.y) / vec2(0.62, 0.74); vec2 c = floor(q), f = abs(fract(q) - 0.5); float h = h3(vec3(c, floor(dot(vColor, vec3(31.0))))), h4 = h3(vec3(c.yx + 5.0, 3.0)), lod = smoothstep(35.0, 95.0, length(vViewPosition)); float pane = step(f.x, 0.33) * step(f.y, 0.30), on = step(0.42, h) * (0.45 + 0.55 * h4) * step(0.04, abs(sin(seaT * 0.35 + h * 60.0))); vec3 wc = h4 < 0.45 ? vec3(1.0, 0.72, 0.36) : h4 < 0.75 ? vec3(0.25, 0.85, 1.0) : vec3(1.0, 0.25, 0.75); totalEmissiveRadiance += mix(wc * pane * on, vec3(0.16, 0.13, 0.17), lod) * 1.05; diffuseColor.rgb *= 1.0 - 0.3 * pane; } }` : ''}
   if (vGlow > 2.5) { float steep = step(abs((vec4(normal, 0.0) * viewMatrix).y), 0.75); vec2 q = mix(vP.xz * 1.3 + vec2(0.0, seaT * 0.35), vec2(vP.z * 2.3, vP.y * 0.6 + seaT * 1.7), steep); q += vec2(sin(q.y * 1.3 + seaT * 0.5), cos(q.x * 1.5 - seaT * 0.4)) * 0.35; float a = abs(sin(q.x * 2.1 + sin(q.y * 1.3)) + sin(q.y * 1.9 + cos(q.x * 1.7 + seaT * 0.3))), hot = smoothstep(1.5, 0.15, a); diffuseColor.rgb *= 0.2; totalEmissiveRadiance = mix(vColor * vec3(0.5, 0.4, 0.4), vColor * 1.1 + vec3(0.16, 0.2, 0.05), hot * hot); }
 `;
 // textured = textura pintada (madera, hierba, piedra); sin ella queda liso, para personajes y flores
@@ -92,7 +104,7 @@ const makeMat = (name, textured, shininess, o = {}) => bendy(new T.MeshPhongMate
     `#include <worldpos_vertex>
     vGlow = max(glow, 0.0); vP = position; vW = (modelMatrix * vec4(transformed, 1.0)).xyz;
     vRim = pow(1.0 - abs(dot(normalize(-mvPosition.xyz), normalize(transformedNormal))), 3.0);`);
-  s.fragmentShader = 'uniform float uGlow;\nuniform vec3 uRim;\nuniform float uSea, seaT, seaD, uCave, uLava;\nvarying float vGlow;\nvarying float vRim;\nvarying vec3 vP;\nvarying vec3 vW;\n' + CAUS + ENVL + (o.head || '') + (textured ? NOISE : '') + s.fragmentShader
+  s.fragmentShader = 'uniform float uGlow;\nuniform vec3 uRim;\nuniform float uSea, seaT, seaD, uCave, uLava, uSand, uNeon, uSpace;\nvarying float vGlow;\nvarying float vRim;\nvarying vec3 vP;\nvarying vec3 vW;\n' + CAUS + ENVL + (o.head || '') + (textured ? NOISE : '') + s.fragmentShader
     .replace('#include <color_fragment>', '#include <color_fragment>\n' + (textured ? `
       float fd = 1.0 - smoothstep(18.0, 70.0, length(vViewPosition));
       float tx = n3(vP * vec3(5.0, 14.0, 5.0)) * 0.5 * fd + n3(vP * vec3(1.3, 2.2, 1.3)) * 0.5 + 0.25 * (1.0 - fd);
@@ -217,18 +229,19 @@ const fill = new T.DirectionalLight(0xfff1e2, 0); fill.position.set(3, 4, -8); s
 /* ---------- Cielo: degradado, astro, nubes, estrellas y volcanes ---------- */
 const skyU = {
   uTop: { value: new T.Color() }, uMid: { value: new T.Color() }, uHor: U.uHor, uSunC: { value: new T.Color() },
-  uMount: { value: new T.Color() }, uNight: { value: 0 }, uDisc: { value: new V3(0, .2, -1) }, uTime: U.uTime, uCave: U.uCave, uLava: U.uLava, uErupt: U.uErupt,
+  uMount: { value: new T.Color() }, uNight: { value: 0 }, uDisc: { value: new V3(0, .2, -1) }, uTime: U.uTime, uCave: U.uCave, uLava: U.uLava, uErupt: U.uErupt, uSand: U.uSand, uNeon: U.uNeon, uSpace: U.uSpace,
   uInv: { value: new T.Matrix4() }, uCam: { value: new T.Matrix4() }
 };
 const sky = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
   uniforms: skyU, depthTest: false, depthWrite: false,
   vertexShader: `uniform mat4 uInv, uCam; varying vec3 vD;
     void main(){ gl_Position = vec4(position.xy, 1.0, 1.0); vec4 v = uInv * vec4(position.xy, 1.0, 1.0); vD = mat3(uCam) * (v.xyz / v.w); }`,
-  fragmentShader: `uniform vec3 uTop, uMid, uHor, uSunC, uMount, uDisc; uniform float uNight, uTime, uCave, uLava, uErupt; varying vec3 vD;
+  fragmentShader: `uniform vec3 uTop, uMid, uHor, uSunC, uMount, uDisc; uniform float uNight, uTime, uCave, uLava, uErupt, uSand, uNeon, uSpace; varying vec3 vD;
     float h(vec2 p){ return fract(sin(dot(mod(p, 289.0), vec2(127.1, 311.7))) * 43758.5453); }
     float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
       return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
     float cloud(vec2 q){ return n(q * 1.4) * 0.52 + n(q * 3.1) * 0.27 + n(q * 6.7) * 0.14 + n(q * 14.0) * 0.07; }
+    vec3 neonTop(float k){ return k < 0.34 ? vec3(0.1, 0.8, 1.0) : k < 0.67 ? vec3(1.0, 0.15, 0.65) : vec3(1.0, 0.7, 0.2); }
     float volcano(float a, float c, float w, float t){ float d = abs(mod(a - c + 3.14159, 6.28318) - 3.14159); return min(t, w * exp(-d * 4.2)); }
     void main(){
       vec3 d = normalize(vD); float e = d.y + 0.1; float a = atan(d.x, -d.z);
@@ -259,6 +272,24 @@ const sky = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
         c += vec3(1.0, 0.35, 0.06) * exp(-(x * x * 26.0 + up * up * 60.0)) * (0.85 + 0.15 * sin(uTime * 3.0)) * (0.9 + uErupt * 0.5) * uLava; c += vec3(0.85, 0.16, 0.03) * exp(-(x * x * 5.0 + up * up * 9.0)) * step(0.0, up) * uErupt * (0.42 + 0.15 * sin(uTime * 6.0)) * uLava;
         float H = 0.13 + uErupt * (0.34 + 0.06 * sin(uTime * 4.0)), w2 = 0.012 + uErupt * 0.016 + up * (0.22 + uErupt * 0.16) + smoothstep(H * 0.5, H, up) * 0.06 * uErupt; float fount = step(0.0, up) * smoothstep(w2, 0.0, abs(x)) * smoothstep(H, H * 0.2, up) * (n(vec2(x * 90.0, e * 60.0 - uTime * 7.0)) + uErupt * 0.35); vec2 bg = vec2(x * 46.0, (up - 1.4 * x * x) * 40.0 - uTime * (3.0 + sign(x) * 0.6)); float bomb = step(0.90, h(floor(bg))) * smoothstep(0.3, 0.0, length(fract(bg) - 0.5)) * step(0.0, up) * smoothstep(0.30, 0.0, abs(x)) * smoothstep(0.5, 0.1, up) * uErupt; c += vec3(1.0, 0.6, 0.18) * bomb * 1.6 * uLava; c += vec3(1.0, 0.72, 0.25) * fount * 1.5 * uLava;
         float run = smoothstep(0.011, 0.0, abs(x - sin(e * 34.0) * 0.022 + 0.01)) + smoothstep(0.008, 0.0, abs(x - 0.02 - (top - e) * 0.42 - sin(e * 41.0) * 0.016)); c += vec3(1.0, 0.36, 0.05) * run * step(e, top) * smoothstep(0.10, 0.15, e) * (1.0 + uErupt) * (0.8 + 0.2 * sin(e * 80.0 + uTime * 3.0)) * uLava; }
+      if (uSand > 0.0) { // pirámides y dunas con cresta iluminada
+        float py = max(max(0.30 - abs(a - 0.34) * 0.95, 0.215 - abs(a + 0.30) * 0.95), 0.17 - abs(a - 0.78) * 0.95); float edge = (a > 0.34 && 0.30 - abs(a - 0.34) * 0.95 >= py - 0.001) || (a > -0.30 && a < 0.0) || a > 0.78 ? 1.0 : 0.0; float row = fract(e * 70.0);
+        vec3 pc = mix(uHor, mix(uMount * 1.25, uMount * 0.62, edge), 0.72) * (0.94 + 0.08 * step(0.5, row)); c = mix(c, pc, smoothstep(0.002, -0.001, e - py) * step(0.04, py) * uSand);
+        float d1 = 0.105 + 0.030 * sin(a * 3.1 + 0.6) + 0.012 * sin(a * 7.3 + 2.0), d2 = 0.070 + 0.026 * sin(a * 4.3 + 2.4) + 0.010 * sin(a * 11.0); float s1 = smoothstep(-0.4, 0.6, cos(a * 3.1 + 0.6)), s2 = smoothstep(-0.4, 0.6, cos(a * 4.3 + 2.4));
+        c = mix(c, mix(uHor, mix(uMount * 0.8, uMount * 1.35, s1), 0.55), smoothstep(0.002, -0.001, e - d1) * uSand); c = mix(c, mix(uHor, mix(uMount * 0.78, uMount * 1.4, s2), 0.72), smoothstep(0.002, -0.001, e - d2) * uSand); }
+      if (uNeon > 0.0) { // sol a rayas, rascacielos y reflectores
+        vec3 v = mix(uHor, uMid, smoothstep(0.02, 0.30, e)); v = mix(v, uTop, smoothstep(0.26, 0.8, e)); float q = length(vec2(a + 0.06, e - 0.27)), sunM = smoothstep(0.172, 0.168, q), band = step(0.28 + (0.40 - e) * 0.9, fract(e * 34.0)); band = max(band, step(0.31, e)); v += vec3(1.0, 0.12, 0.55) * exp(-q * 6.5) * 0.75; v = mix(v, mix(vec3(1.0, 0.06, 0.48), vec3(1.0, 0.80, 0.28), smoothstep(0.12, 0.44, e)) * 1.15, sunM * band);
+        float st2 = step(0.94, h(gi + 9.0)) * smoothstep(0.14, 0.0, length(gf)); v += st2 * smoothstep(0.3, 0.6, e) * 0.8;
+        for (int i = 0; i < 3; i++) { float bi = float(i), ba = -0.75 + bi * 0.72 + sin(uTime * (0.22 + bi * 0.07) + bi * 2.0) * 0.32, w3 = a - ba * (0.55 + e * 1.1); v += (i == 1 ? vec3(0.10, 0.65, 1.0) : vec3(0.85, 0.20, 1.0)) * smoothstep(0.018 + e * 0.05, 0.0, abs(w3)) * smoothstep(0.95, 0.1, e) * 0.26; }
+        for (int L = 0; L < 2; L++) { float lf = float(L), sc = L == 0 ? 15.0 : 9.0, ci = floor(a * sc + lf * 3.7), fx = fract(a * sc + lf * 3.7), hh = h(vec2(ci, 4.0 + lf)), tp = (L == 0 ? 0.13 : 0.085) + hh * hh * (L == 0 ? 0.26 : 0.16); tp += step(abs(fx - 0.5), 0.05) * step(0.6, hh) * 0.05; tp *= step(0.06, fx) * step(fx, 0.94); float inB = step(e, tp); vec3 bc = mix(uHor * (L == 0 ? 0.42 : 0.20), vec3(0.03, 0.02, 0.10), L == 0 ? 0.45 : 0.8); vec2 wq = vec2(fx * 7.0, e * (L == 0 ? 120.0 : 92.0)), wi = floor(wq), wf = abs(fract(wq) - 0.5); float on = step(0.58, h(wi + ci * 7.0)) * step(wf.x, 0.3) * step(wf.y, 0.28); bc += (h(wi + ci) < 0.5 ? vec3(0.15, 0.75, 1.0) : h(vec2(ci, 2.0)) < 0.5 ? vec3(1.0, 0.65, 0.25) : vec3(1.0, 0.15, 0.65)) * on * (L == 0 ? 0.45 : 0.8); bc += neonTop(hh) * smoothstep(0.006, 0.0, abs(e - tp + 0.004)) * 0.9; v = mix(v, bc, inB); }
+        c = mix(c, v, uNeon); }
+      if (uSpace > 0.0) { // espacio: nebulosa, Tierra y planeta con anillos
+        vec3 v = vec3(0.006, 0.006, 0.028); vec2 nq = vec2(a * 2.2, e * 2.6); float n1 = cloud(nq + vec2(uTime * 0.004, 3.0)), n2 = cloud(nq * 1.7 + 11.0); v += uMid * smoothstep(0.42, 0.80, n1) * 1.5 + vec3(0.04, 0.32, 0.62) * smoothstep(0.45, 0.82, n2) * 0.6 + vec3(0.95, 0.35, 0.45) * smoothstep(0.62, 0.85, n1 * 0.6 + n2 * 0.5) * 0.35;
+        for (int i = 0; i < 3; i++) { vec2 g2 = vec2(a, d.y) * (34.0 + float(i) * 31.0) + float(i) * 13.0, i2 = floor(g2), f2 = fract(g2) - 0.5; float r2 = h(i2); v += mix(vec3(0.7, 0.85, 1.0), vec3(1.0, 0.85, 0.65), h(i2 + 4.0)) * step(0.83, r2) * smoothstep(0.17, 0.0, length(f2 + (h(i2 + 7.0) - 0.5) * 0.6)) * (0.55 + 0.45 * sin(uTime * 2.2 + r2 * 90.0)) * 1.15; }
+        vec2 sh = vec2(fract(uTime * 0.11) * 3.4 - 1.5, 0.85 - fract(uTime * 0.11) * 0.75), sd = vec2(a, e) - sh; float al = dot(sd, vec2(-0.976, 0.218)), pr = abs(dot(sd, vec2(0.218, 0.976))); v += vec3(0.8, 0.95, 1.0) * smoothstep(0.004, 0.0, pr) * step(0.0, al) * smoothstep(0.26, 0.0, al) * 0.9;
+        vec2 pE = (vec2(a - 0.27, e - 0.40)) / 0.155; float rE = length(pE); v += vec3(0.15, 0.45, 1.0) * exp(-max(0.0, rE - 1.0) * 7.0) * 0.55 * step(1.0, rE); if (rE < 1.0) { float zE = sqrt(1.0 - rE * rE); vec3 nE = vec3(pE, zE); vec2 uvE = vec2(atan(nE.x, nE.z) + uTime * 0.03, nE.y) * 2.6; float land = cloud(uvE + 2.0), cl2 = cloud(uvE * 1.6 + vec2(uTime * 0.012, 9.0)); vec3 pc = mix(vec3(0.02, 0.16, 0.50), vec3(0.03, 0.34, 0.62), nE.y * 0.5 + 0.5); pc = mix(pc, mix(vec3(0.10, 0.42, 0.14), vec3(0.62, 0.48, 0.22), smoothstep(0.55, 0.7, land)), smoothstep(0.50, 0.53, land)); pc = mix(pc, vec3(0.95), smoothstep(0.80, 0.90, abs(nE.y) + land * 0.08)); pc = mix(pc, vec3(1.0), smoothstep(0.52, 0.68, cl2) * 0.85); float li = clamp(dot(nE, normalize(vec3(-0.55, 0.45, 0.60))) * 1.25 + 0.12, 0.03, 1.2); v = pc * li + vec3(0.2, 0.55, 1.0) * pow(1.0 - zE, 3.0) * 0.7; }
+        vec2 pS = (vec2(a + 0.50, e - 0.56)) / 0.075; pS = mat2(0.94, 0.34, -0.34, 0.94) * pS; float rS = length(pS), ringR = length(vec2(pS.x, pS.y * 3.6)), ringM = smoothstep(1.32, 1.40, ringR) * smoothstep(2.25, 2.15, ringR) * (0.6 + 0.4 * sin(ringR * 24.0)); if (rS < 1.0) { float zS = sqrt(1.0 - rS * rS); vec3 sc3 = mix(vec3(0.95, 0.62, 0.30), vec3(1.0, 0.85, 0.60), 0.5 + 0.5 * sin(pS.y * 13.0)); v = sc3 * clamp(dot(vec3(pS, zS), normalize(vec3(-0.6, 0.4, 0.6))) * 1.2 + 0.1, 0.04, 1.2); } v = mix(v, vec3(1.0, 0.82, 0.62), ringM * 0.85 * max(step(1.0, rS), step(pS.y, 0.0)));
+        float h1 = 0.085 + 0.018 * sin(a * 6.0 + 1.0) + 0.012 * sin(a * 17.0) + 0.03 * smoothstep(0.10, 0.06, abs(abs(a + 0.72) - 0.13)), h2b = 0.062 + 0.014 * sin(a * 9.0 + 2.0); v = mix(v, mix(uMount, uHor, 0.35) * (0.75 + 0.35 * n(vec2(a * 40.0, e * 60.0))), smoothstep(0.002, -0.001, e - h1)); v = mix(v, uMount * (0.62 + 0.3 * n(vec2(a * 30.0, e * 50.0))), smoothstep(0.002, -0.001, e - h2b)); c = mix(c, v, uSpace); }
       if (uCave > 0.0) { // paredes de roca, un claro en el techo y gusanos de luz
         float rk = n(vec2(a * 5.0, e * 7.0)) * 0.55 + n(vec2(a * 13.0, e * 17.0)) * 0.3 + n(vec2(a * 31.0, e * 37.0)) * 0.15; vec3 deep = mix(vec3(0.010, 0.008, 0.05), vec3(0.05, 0.04, 0.17), rk * rk * 1.6);
         vec3 v = mix(uHor * 1.15, deep, smoothstep(0.02, 0.36, e)); v += vec3(0.05, 0.42, 0.62) * exp(-abs(e - 0.06) * 11.0) * (0.55 + 0.45 * n(vec2(a * 7.0, 1.0)));
@@ -278,7 +309,7 @@ Object.assign(U, { uMidS: skyU.uMid, uDiscS: skyU.uDisc, uSunS: skyU.uSunC, uNig
 const waterMat = bendy(new T.MeshPhongMaterial({ color: 0xffffff, specular: 0, shininess: 1 }), 'water', s => {
   s.vertexShader = 'varying vec2 vW;\n' + s.vertexShader.replace('#include <worldpos_vertex>',
     '#include <worldpos_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xz;');
-  s.fragmentShader = `uniform float uTime, uDist, uNightW, uCave, uLava; uniform vec3 uDeep, uShal, uFoam, uHor, uMidS, uDiscS, uSunS; varying vec2 vW; vec3 wGlint;
+  s.fragmentShader = `uniform float uTime, uDist, uNightW, uCave, uLava, uSand, uNeon, uSpace; uniform vec3 uDeep, uShal, uFoam, uHor, uMidS, uDiscS, uSunS; varying vec2 vW; vec3 wGlint;
     ${ENVL}
     vec2 wave(vec2 d, float f, float s, float a, vec2 p){ return d * a * cos(dot(d, p) * f + uTime * s); }
     vec2 h2(vec2 p){ p = mod(p, 289.0); return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
@@ -312,7 +343,14 @@ const waterMat = bendy(new T.MeshPhongMaterial({ color: 0xffffff, specular: 0, s
       // de noche, los faroles de la orilla se reflejan en franjas temblorosas
       float lx = abs(vW.x) - 3.1 + gr.x * 5.0, lz = wp.y * 0.393 + gr.y * 3.0, cellL = floor(lz / 3.14159 + 0.5);
       float lamp = exp(-lx * lx * 0.9) * pow(abs(cos(lz)), 5.0) * (0.55 + 0.45 * sin(wp.y * 5.0 + gr.x * 40.0 + uTime * 2.0));
-      wGlint += mix(vec3(1.0, 0.42, 0.14), vec3(1.0, 0.24, 0.42), step(0.5, fract(cellL * 0.5))) * lamp * uNightW * 0.75 * near * (1.0 - min(1.0, uCave + uLava));
+      wGlint += mix(vec3(1.0, 0.42, 0.14), vec3(1.0, 0.24, 0.42), step(0.5, fract(cellL * 0.5))) * lamp * uNightW * 0.75 * near * (1.0 - min(1.0, uCave + uLava + uNeon + uSpace));
+      if (uNeon > 0.0) { vec3 rp = vec3(vW.x + gr.x * 11.0, 0.0, -wp.y + gr.y * 11.0); float strk = 0.5 + 0.5 * sin(wp.y * 2.2 + gr.x * 40.0 + uTime * 1.3); wc = mix(wc, wc * 0.55, uNeon * 0.6); wGlint += neonLight(rp, vec3(0.0, 1.0, 0.0), rp.z, uTime) * (0.16 + 0.62 * strk * smoothstep(0.3, 4.3, abs(vW.x))) * (0.35 + 0.65 * near) * uNeon;
+        float lane = smoothstep(0.05, 0.0, abs(abs(wp.x) - 1.25)), dsh = smoothstep(0.1, 0.0, abs(fract(wp.y * 0.16 - uTime * 0.9) - 0.5) - 0.22); wGlint += vec3(0.10, 0.75, 1.0) * lane * (0.25 + 0.9 * dsh) * near * uNeon; }
+      if (uSand > 0.0) wGlint += vec3(1.0, 0.95, 0.7) * smoothstep(0.82, 1.0, sin(wp.x * 7.0 + gr.x * 60.0) * sin(wp.y * 5.0 + gr.y * 60.0 + uTime * 2.0)) * near * 0.35 * uSand * (1.0 - uNightW);
+      if (uSpace > 0.0) { // río de estrellas
+        vec2 fl = vec2(wp.x * 0.55, wp.y * 0.16 - uTime * 0.12) + gr * 0.9; float c1 = cells(fl), c2 = cells(fl * 2.1 + 5.0); vec3 neb = mix(vec3(0.02, 0.02, 0.12), vec3(0.16, 0.05, 0.42), smoothstep(0.0, 0.5, c1)); neb = mix(neb, vec3(0.04, 0.30, 0.62), smoothstep(0.25, 0.0, c2) * 0.45); neb += vec3(0.55, 0.20, 0.85) * exp(-wp.x * wp.x * 0.16) * 0.16 * (0.7 + 0.3 * sin(wp.y * 0.35 - uTime)); wc = mix(wc, neb, uSpace * 0.93);
+        for (int i = 0; i < 2; i++) { float sc = 1.5 + float(i) * 1.7; vec2 q2 = vec2(wp.x, wp.y - uTime * (1.2 + float(i))) * sc, i2 = floor(q2), f2 = fract(q2) - 0.5, r2 = h2(i2); wGlint += mix(vec3(0.6, 0.85, 1.0), vec3(1.0, 0.75, 0.95), r2.y) * step(0.80, r2.x) * smoothstep(0.20, 0.0, length(f2 + (r2.yx - 0.5) * 0.5)) * (0.5 + 0.5 * sin(uTime * 3.0 + r2.y * 50.0)) * 1.1 * near * uSpace; }
+        wGlint += vec3(0.35, 0.55, 1.0) * smoothstep(3.5, 4.5, abs(wp.x) + gr.x) * 0.35 * uSpace; }
       if (uCave + uLava > 0.0) { // la luz de las orillas se refleja temblando, y algo brilla dentro del agua
         vec3 rp = vec3(vW.x + gr.x * 9.0, 0.0, -wp.y + gr.y * 9.0); float band = 0.55 + 0.45 * sin(wp.y * 3.0 + gr.x * 34.0 + uTime * 1.5);
         wGlint += envLight(rp, vec3(0.0, 1.0, 0.0), rp.z, uTime, uCave, uLava) * (0.10 + 0.34 * band * smoothstep(1.0, 4.4, abs(vW.x))) * (0.35 + 0.65 * near) * vec3(1.0, 0.95, 1.0);

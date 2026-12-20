@@ -95,11 +95,11 @@ Object.assign(Town, {
     this.movers = ok ? (MOVING[z] || []).filter(d => d.part < n).map(d => { if (!d.geo) { const b = new Geo(); d.make(b); d.geo = b.build(); } const m = new T.Mesh(d.geo, MAT); m.frustumCulled = false; m.castShadow = true; m.position.set(...d.at); this.grp.add(m); return { m, d }; }) : [];
     const work = ok && n < 5; this.scaffold.visible = work && n > 0; for (const m of [this.crane, this.arm, this.load]) m.visible = work; this.folk.forEach((f, i) => { f.m.visible = this.open && ok && i < n + 1; });
     // adornos que flotan en el agua de delante
-    this.water.forEach(w => Pool.put(w.m)); this.water = []; const id = { 0: 'o:lotoGigante', 1: 'l:canoa', 2: 'o:farolVivo', 3: 'o:lotoGigante', 6: 'o:lotoGigante' }[z];
+    this.water.forEach(w => Pool.put(w.m)); this.water = []; const id = { 0: 'o:lotoGigante', 1: 'l:canoa', 2: 'o:farolVivo', 3: 'o:lotoGigante', 6: 'o:lotoGigante', 9: 'o:lotoGigante' }[z];
     if (id && this.open) for (const [x, q, s] of z === 1 ? [[2.4, -7.2, .9]] : [[-3, -6.4, .62], [2.6, -6.9, .75], [.2, -7.9, .5]]) { const m = Pool.get(id); m.scale.setScalar(s * (z === 2 ? 1.1 : 1)); m.rotation.y = z === 1 ? 1.2 : x; this.water.push({ m, x, z: q, y: z === 2 ? .55 : 0 }); }
   },
   enter(z) {
-    if (!this.open) { this.yaw = this.spin = 0; this.clock = { 2: 2, 4: 2, 5: 1 }[z] || 0; } townBase.enter.call(this, z); this.build(z);
+    if (!this.open) { this.yaw = this.spin = 0; this.clock = { 2: 2, 4: 2, 5: 1, 10: 2 }[z] || 0; } townBase.enter.call(this, z); this.build(z);
     key.position.set(-11, 20, -17); key.target.position.set(0, 0, 1); key.target.updateMatrixWorld();
   },
   leave() { this.folk.forEach(f => { f.m.visible = false; }); this.water.forEach(w => Pool.put(w.m)); this.water = []; key.position.set(-13, 26, 2); key.target.position.set(0, 0, -15); key.target.updateMatrixWorld(); if (this.guest) { this.guest = null; wear(save.skin); } townBase.leave.call(this); },
@@ -132,7 +132,7 @@ Object.assign(Town, {
     if (Math.random() < .14) { const c = z === 5 ? PETALS[5] : z === 4 ? PETALS[4] : z === 6 ? PETALS[6] : L > .7 ? PETALS[2] : PETALS[z] || PETALS[0]; parts.emit(rnd(-8, 8), z === 5 ? rnd(0, 2) : rnd(3, 8), rnd(-8, 3), rnd(-.5, .5), z === 5 ? rnd(.8, 2) : L > .7 && z !== 6 ? rnd(-.1, .4) : rnd(-.9, -.3), 0, pick(c), rnd(.05, .1), 2.8, 0); }
     if (z === 6) for (let i = 0; i < 4; i++) parts.emit(rnd(-11, 11), 10, rnd(-10, 6), rnd(-.4, .4), rnd(-2.6, -1.6), 0, C_PARTY[3], rnd(.05, .11), 4, 0);
     if (!ok) return;
-    const doorY = { 0: 1.4, 1: 1.3, 2: 1.2, 3: 4.6, 4: 1.9, 5: 1.2, 6: 1 }[z]; if (n > (z === 3 ? 3 : z === 4 ? 1 : 0)) { lit(-2, doorY, 0, 5, ORA, .42); const p = w(-3, .4, 0); FX.add(p.x, p.y, p.z, 5.5, 4, FLAT, ORA, .35 * L); }
+    const doorY = { 0: 1.4, 1: 1.3, 2: 1.2, 3: 4.6, 4: 1.9, 5: 1.2, 6: 1, 9: 1.2, 10: 1.2 }[z]; if (n > (z === 3 ? 3 : z === 4 ? 1 : 0)) { lit(-2, doorY, 0, 5, ORA, .42); const p = w(-3, .4, 0); FX.add(p.x, p.y, p.z, 5.5, 4, FLAT, ORA, .35 * L); }
     if (z === 0) { for (const q of [-3.7, 3.7]) lit(-2.2, 1.75, q, 2.4, YEL, .8); if (n > 2) for (const x of [-2, -3.4, -4.7]) lit(x, 1.02, -2, 1.5, YEL, .7); }
     if (z === 1 && n > 3) { const p = w(-3.7, 1.2, 0); for (let i = 0; i < 2; i++) { const a = rnd(0, TAU); parts.emit(p.x, p.y, p.z, Math.cos(a) * rnd(.3, .9), rnd(1.6, 2.6), Math.sin(a) * rnd(.3, .9), U.uFoam.value, rnd(.04, .08), .62, 7); } }
     if (z === 2) { if (n > 1) lit(-1.4, 3.6, 0, 7.5, ORA, .42); if (n > 2) lit(-1, 5.8, 0, 6, PNK, .42); if (n > 4) { const p = w(.2, 10.1, 0); FX.glow(p.x, p.y, p.z - .4, 7 + Math.sin(t * 3), YEL, .6); FX.add(p.x, p.y - 10, p.z, 1.6, 16, BEAM, YEL, .16); } if (n > 3) for (let i = 0; i < 7; i++) { const q = (t * .045 + i / 7) % 1; FX.glow(Math.sin(i * 2.7 + t * .3) * 7, q * 14, 3 + Math.cos(i * 1.9) * 3, .85, ORA, Math.sin(q * Math.PI)); FX.glow(Math.sin(i * 2.7 + t * .3) * 7, q * 14, 3 + Math.cos(i * 1.9) * 3, 2.6, ORA, Math.sin(q * Math.PI) * .35); } }

@@ -47,7 +47,7 @@ const Glow = {
   /* cuánto dura la lluvia de meteoritos: mientras tanto, el volcán entra en erupción */
   raging() { const c = Mech.cur; return !!c && c.z === 5 && G.state !== 'menu' && G.dist > c.a - 45 && G.dist < c.b + 8; },
   /* peso de cada mundo en este punto del camino, con la misma transición que la paleta */
-  set(leg, nx, t) { const w = z => Boss.under ? 0 : (leg.z === z ? 1 - t : 0) + (nx.z === z ? t : 0); this.cave = w(4); this.lava = w(5); U.uCave.value = this.cave; U.uLava.value = this.lava; },
+  set(leg, nx, t) { const w = z => Boss.under ? 0 : (leg.z === z ? 1 - t : 0) + (nx.z === z ? t : 0); this.cave = w(4); this.lava = w(5); this.worlds(w); U.uCave.value = this.cave; U.uLava.value = this.lava; },
   draw(dt) {
     const go = this.raging() && this.lava > .3, was = this.erupt; this.erupt = damp(this.erupt, go ? 1 : 0, go ? 1.6 : .9, dt); U.uErupt.value = this.erupt; if (go && was < .04 && this.erupt >= .04) { if (!calm) G.shake = Math.max(G.shake, .6); Sound.erupt(); } this.lavaRain(dt, go);
     const t = G.t, D = G.dist, menu = G.state === 'menu' ? .6 : 1;

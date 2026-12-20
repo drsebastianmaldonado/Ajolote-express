@@ -1,7 +1,8 @@
 'use strict';
 /* Villa Navidad (mundo 7): solo existe en diciembre. Se entra por un portal que ocupa un carril;
    adentro se juntan bastoncitos de caramelo para comprar cosas exclusivas. */
-const XMAS = 7;
+const XMAS = 7, LUNA = 11;
+const seasonal = z => z === 7 || z === 8, inSpace = z => z >= LUNA; // mundos de temporada, y los que solo se alcanzan en cohete
 Object.assign(PALS, { navidad: { top: '#0b1140', mid: '#2c3f9e', hor: '#f2a0b8', sun: '#fff6dc', key: '#ffdcc0', hemi: '#a9b8ff', gnd: '#5a5490', deep: '#1a3a80', shal: '#5aa8d8', foam: '#ffffff', mount: '#3a4690', keyI: .72, hemiI: .66, glow: 1, night: .8, disc: [.26, .3, -1] } });
 { const p = PALS.navidad; for (const n in p) if (typeof p[n] === 'string') p[n] = lin(p[n]); p.disc = new V3(...p.disc).normalize(); }
 TINT.navidad = { dia: 0, tarde: 0, noche: 0, alba: 0 };
@@ -79,7 +80,7 @@ const Xmas = {
   reset() { this.init(); this.gate = null; this.going = 0; this.mesh.visible = false; this.hinted = false; this.nextD = this.on() && !Daily.active ? rnd(260, 520) : 1e9; $('nevada').classList.remove('va'); },
   /* Se llama al generar la pista: reserva un tramo libre y pone el portal en un solo carril */
   place() {
-    if (G.spawnD < this.nextD || this.gate || Route.at(G.spawnD).z >= XMAS || Mech.cur && G.spawnD < Mech.cur.b + 20 || Boss.nextD - G.spawnD < 120) return;
+    if (G.spawnD < this.nextD || this.gate || seasonal(Route.at(G.spawnD).z) || inSpace(Route.at(G.spawnD).z) || Rocket.gate || Mech.cur && G.spawnD < Mech.cur.b + 20 || Boss.nextD - G.spawnD < 120) return;
     const lane = pick([-1, 0, 1]), d = G.spawnD + 16; this.gate = { lane, d }; this.hinted = false; coinLine(lane, d - 15, 7); for (const l of [-1, 0, 1]) if (l !== lane) coinLine(l, d + 4, 4); this.nextD = 1e9; G.spawnD = d + 26;
   },
   step(dt) {
@@ -109,4 +110,4 @@ const Xmas = {
   },
   // la tienda de temporada está en feria.js
 };
-{ const open = Town.isOpen; Town.isOpen = function (z) { return z < XMAS && open.call(this, z); }; }
+{ const open = Town.isOpen; Town.isOpen = function (z) { return !seasonal(z) && !inSpace(z) && open.call(this, z); }; }

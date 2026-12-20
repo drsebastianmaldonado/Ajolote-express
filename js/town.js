@@ -1,10 +1,10 @@
 'use strict';
 /* El pueblo de Lotl: una construcción por mundo, con cinco partes que se pagan con flores.
    Terminar una sube el multiplicador 1 punto, abre el mapa siguiente y trae un ajolote de regalo. */
-const SPECIAL = [1, 2, 3, 4, 5, 6]; // mapas que se desbloquean, en este orden; las Chinampas (0) siempre están abiertas
-const GIFT = { 1: 'ambar', 2: 'piloto', 3: 'jade', 4: 'noche', 5: 'brasa', 6: 'copito' }; // ajolote que llega con cada mapa
-const giftNote = id => { const z = SPECIAL.find(i => GIFT[i] === id); return z === undefined || save.skins.includes(id) ? '' : `. Gratis al abrir ${ZONES[z].name}`; };
-const TOWN_ORDER = [0, 1, 2, 3, 4, 5, 6];
+const SPECIAL = [1, 2, 3, 4, 5, 6, 9, 10]; // mapas que se desbloquean, en este orden; las Chinampas (0) siempre están abiertas
+const GIFT = { 1: 'ambar', 2: 'piloto', 3: 'jade', 4: 'noche', 5: 'brasa', 6: 'copito', 9: 'duna', 10: 'neon', 11: 'cosmo' }; // ajolote que llega con cada mapa
+const giftNote = id => { if (id === GIFT[11] && !save.skins.includes(id)) return '. Gratis al llegar a la Luna'; const z = SPECIAL.find(i => GIFT[i] === id); return z === undefined || save.skins.includes(id) ? '' : `. Gratis al abrir ${ZONES[z].name}`; };
+const TOWN_ORDER = [0, 1, 2, 3, 4, 5, 6, 9, 10];
 const PART_COST = [60, 100, 150, 210, 280];
 
 /* Las piezas se modelan con el frente hacia -X, como las casas de los mapas; el grupo se gira hacia la cámara */
@@ -77,7 +77,7 @@ const Town = {
   isOpen(z) { return !SPECIAL.includes(z) || save.open.includes(z); },
   worlds() { return ZONES.map((_, i) => i).filter(z => this.isOpen(z)); },
   nextWorld() { return SPECIAL.find(z => !this.isOpen(z)); },
-  migrate() { if (!save.open || !save.gifts) { save.open = SPECIAL.filter(z => save.cards.includes(z) || (save.open || []).includes(z)); save.gifts = true; for (const z of save.open) if (!save.skins.includes(GIFT[z])) save.skins.push(GIFT[z]); store(); } if (save.world >= 0 && !this.isOpen(save.world)) save.world = -1; },
+  migrate() { if (!save.open || !save.gifts) { save.open = SPECIAL.filter(z => save.cards.includes(z) || (save.open || []).includes(z)); save.gifts = true; for (const z of save.open) if (!save.skins.includes(GIFT[z])) save.skins.push(GIFT[z]); store(); } while (this.finished() > save.open.length && this.nextWorld() !== undefined) { const w = this.nextWorld(); save.open.push(w); if (!save.skins.includes(GIFT[w])) save.skins.push(GIFT[w]); store(); } for (const z of [...save.open, ...(save.tot && save.tot.luna ? [11] : [])]) if (GIFT[z] && !save.skins.includes(GIFT[z])) { save.skins.push(GIFT[z]); store(); } if (save.world >= 0 && !this.isOpen(save.world)) save.world = -1; },
   goal() { const z = TOWN_ORDER.find(i => this.isOpen(i) && !this.done(i)); return z === undefined ? null : { z, i: this.level(z), cost: this.cost(z, this.level(z)) }; },
   /* ¿hay algo que ya se pueda pagar? Enciende el botón del menú */
   canBuy() { return TOWN_ORDER.some(z => this.isOpen(z) && !this.done(z) && save.coins >= this.cost(z, this.level(z))); },
@@ -92,17 +92,17 @@ const Town = {
     if (i < 0) { // islote del pueblo
       const [g, e] = TOWN[z].ground, G = C3(g), E = C3(e); surface(b, (u, v) => { const a = -v * TAU, w = 1 + .05 * Math.sin(a * 5) + .03 * Math.sin(a * 9), r = (u < .86 ? u / .86 * 4.9 : 4.9 + (u - .86) * 2.4) * w; return [[Math.sin(a) * r * 1.04, u < .86 ? .02 - u * .05 : -(u - .86) * 6, Math.cos(a) * r], mix3(G, E, sstep(.8, .92, u))]; }, 16, 60);
       for (let i = 0; i < 34; i++) { const a = i / 34 * TAU, r = 4.95 * (1 + .05 * Math.sin(a * 5)); z === 0 ? b.add(cyl(.14, .16, .9, 7), i % 3 ? '#8a5a38' : '#a06e45', [Math.sin(a) * r * 1.04, -.1, Math.cos(a) * r]) : boulder(b, true, Math.sin(a) * r * 1.04, -.12, Math.cos(a) * r, [.42, .34, .46], e); }
-      if (z !== 1 && z !== 2) for (let i = 0; i < 24; i++) { const a = i * 2.4, r = 3.2 + (i % 4) * .45; b.grass(Math.sin(a) * r, 0, Math.cos(a) * r, .4, 12, .34, { 0: ['#4f9e3c', '#7cc850', '#a2dc62'], 3: JUNGLE, 4: ['#6a4fd0', '#2fb8c9'], 5: ['#6a3428', '#8a3a22'], 6: ['#ffffff', '#cfe6f7'] }[z]); }
+      if (z !== 1 && z !== 2) for (let i = 0; i < 24; i++) { const a = i * 2.4, r = 3.2 + (i % 4) * .45; b.grass(Math.sin(a) * r, 0, Math.cos(a) * r, .4, 12, .34, { 0: ['#4f9e3c', '#7cc850', '#a2dc62'], 3: JUNGLE, 4: ['#6a4fd0', '#2fb8c9'], 5: ['#6a3428', '#8a3a22'], 6: ['#ffffff', '#cfe6f7'], 9: ['#b8b45a', '#d9c870', '#8fae4a'], 10: ['#2f7ad8', '#8a4fe0', '#35d0e0'] }[z]); }
     } else TOWN[z].parts[i][1](b);
     townExtra(b, z, i); return this.geos[k] = b.build();
   },
   build(z) { this.z = z; const n = this.level(z), ok = this.isOpen(z); this.slots[0].geometry = this.geo(z, -1); for (let i = 0; i < 5; i++) { const m = this.slots[i + 1]; m.visible = i < n || i === n || !ok; m.geometry = this.geo(z, i); m.material = ok && i < n ? MAT : this.ghost; m.castShadow = ok && i < n; m.scale.setScalar(1); } },
   enter(z) {
-    if (!this.grp) this.init(); this.open = true; this.t = 0; this.popI = -1; this.build(z); this.grp.visible = true; const time = { 2: 'noche', 4: 'noche', 5: 'tarde' }[z] || 'dia';
+    if (!this.grp) this.init(); this.open = true; this.t = 0; this.popI = -1; this.build(z); this.grp.visible = true; const time = { 2: 'noche', 4: 'noche', 5: 'tarde', 10: 'noche' }[z] || 'dia';
     Route.legs = [{ z, time, a: 0, b: 900, m: true }]; resetWorld(false); this.draw(0);
   },
   leave() { this.open = false; this.party = 0; if (this.grp) this.grp.visible = false; lotl.root.position.z = 0; blob.visible = true; resetWorld(); },
-  go(dir) { const i = TOWN_ORDER.indexOf(this.z); this.enter(TOWN_ORDER[(i + dir + 7) % 7]); this.ui(); },
+  go(dir) { const i = TOWN_ORDER.indexOf(this.z); this.enter(TOWN_ORDER[(i + dir + TOWN_ORDER.length) % TOWN_ORDER.length]); this.ui(); },
   buy() {
     const z = this.z, i = this.level(z); if (!this.isOpen(z) || i >= 5) return; const c = this.cost(z, i); if (save.coins < c) { Sound.play('no'); $('p-msg').textContent = `Te faltan ${fmt(c - save.coins)} flores`; return; }
     save.coins -= c; save.town[z] = i + 1; this.build(z); this.popI = i; this.pop = 1; G.shake = .18; Sound.play('buy'); Sound.play('land'); parts.burst(0, 2.5, -1, [...C_PARTY, ...C_GOLD], 46, 8, .17, 1, 8); for (const [s, q] of [[9, CYA], [14, YEL]]) FX.waves.push({ x: 0, y: .3, z: 0, c: q, size: s, life: .8, t: 0, mode: RING });
@@ -118,7 +118,7 @@ const Town = {
     $('p-premio').innerHTML = !ok ? `Este mapa está cerrado. ${SPECIAL.indexOf(z) === SPECIAL.indexOf(w) ? 'Se abre con la próxima construcción que termines.' : 'Termina más construcciones para abrirlo.'}` : n >= 5 ? '¡Terminada! Suma 1 a tu multiplicador.' : `Al terminarla: <b>x${baseMult() + 1}</b> de multiplicador ${w !== undefined ? `y se abre <b>${ZONES[w].name}</b>${save.skins.includes(GIFT[w]) ? '' : ` con <b>${skinOf(GIFT[w]).name}</b>`}` : 'y <b>3 cartas</b>'}.`;
     $('p-list').innerHTML = ok ? d.parts.map((p, i) => `<li class="${i < n ? 'ok' : ''}">${i < n ? icon('ok') : `<b class="num">${i + 1}</b>`}<div><b>${p[0]}</b></div>${i < n ? '<span>Lista</span>' : `<button data-do="townbuy" ${i === n ? '' : 'disabled'} class="${save.coins < this.cost(z, i) ? 'poor' : ''}">${icon('flor')}${fmt(this.cost(z, i))}</button>`}</li>`).join('') : '';
   },
-  cam(a, l, wide, far) { const tall = this.z === 2 || this.z === 1 ? 1 : 0, s = Math.sin(this.t * .25) * .9; if (wide) { a.set(1.5 + s, 5.6 + tall, -15.5 - tall * 1.5); l.set(4.3 + s * .2, 3.5 + tall, 0); } else { a.set(s, 6.4 + tall, -17.5 - far * 2.2 - tall); l.set(0, -.6 - far * .75, 0); } },
+  cam(a, l, wide, far) { const tall = this.z === 2 || this.z === 1 ? 1 : this.z === 10 ? 1.6 : 0, s = Math.sin(this.t * .25) * .9; if (wide) { a.set(1.5 + s, 5.6 + tall, -15.5 - tall * 1.5); l.set(4.3 + s * .2, 3.5 + tall, 0); } else { a.set(s, 6.4 + tall, -17.5 - far * 2.2 - tall); l.set(0, -.6 - far * .75, 0); } },
   draw(dt) {
     if (!this.open) return; this.t += dt; const r = lotl.root; r.position.set(-3, .02, -3.5); r.rotation.y = .35; blob.visible = false; this.grp.position.y = .34;
     this.pop = Math.max(0, this.pop - dt * 1.5); if (this.popI >= 0) { const k = 1 - this.pop, s = k < .35 ? lerp(.2, 1.16, k / .35) : 1 + Math.sin((k - .35) * 15) * .13 * (1 - k); this.slots[this.popI + 1].scale.set(1 + (1 - s) * .4, s, 1 + (1 - s) * .4); if (k < .6) { FX.glow(0, 3, -3, 13 * (1 - k), YEL, .34 * (1 - k)); FX.add(0, 0, -.5, 9, 15, BEAM, YEL, .22 * (1 - k)); } }

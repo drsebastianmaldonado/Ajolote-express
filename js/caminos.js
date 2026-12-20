@@ -16,13 +16,14 @@ const ISLE_LOOK = [
   b => { for (const z of [-2.4, 2]) b.add(prism(star5(.42, .18), .12), '#fff0a8', [0, 1.5, z], { glow: 1.4 }); for (const z of [-2.4, 2]) b.add(cyl(.04, .06, .9, 6), '#7a5ae0', [0, .8, z]); for (let i = 0; i < 6; i++) b.add(ball(1, 8), NC[i % 5], [(i % 2 ? .3 : -.3), .62, -1.2 + i * .45], { s: .16, glow: 1 }); }
 ];
 const ISLE_EDGE = [['#7b4f35', '#74bd52'], ['#e0a57a', '#f0cf9e'], ['#5d589c', '#8b86c4'], ['#a5908a', '#84ba74'], ['#3a3170', '#4f4390'], ['#2e2428', '#4a3436'], ['#a9cfe8', '#ffffff'], ['#b9cbe8', '#ffffff'], ['#4c3f96', '#7a68c8']];
-ISLE_LOOK.forEach((look, z) => {
+const isleProps = (look, z) => {
   const [edge, top] = ISLE_EDGE[z];
   const base = b => { b.add(box(1.75, .5, ISLE + .05, .08), edge, [0, .1, 0], { shade: .55 }); b.add(box(1.5, .14, ISLE + .05, .05), top, [0, .37, 0], { shade: .9 }); for (const k of [-1, 1]) for (let i = 0; i < 6; i++) boulder(b, 1, k * .88, .14, -3.4 + i * 1.36, [.24, .24 + (i % 2) * .08, .5], i % 2 ? edge : top); };
   PROPS['isla' + z] = { make: b => { base(b); look(b); } };
   // punta redondeada, mirando a quien llega (+Z)
   PROPS['punta' + z] = { make: b => { b.add(cyl(.86, .95, .5, 20), edge, [0, .1, 0], { s: [1, 1, 1.7], shade: .55 }); b.add(cyl(.76, .8, .14, 20), top, [0, .37, 0], { s: [1, 1, 1.7], shade: .9 }); for (let i = 0; i < 9; i++) { const a = i / 8 * Math.PI; boulder(b, 1, Math.cos(a) * .95, .12, Math.sin(a) * 1.6, [.26, .26, .3], i % 2 ? edge : top); } } };
-});
+};
+ISLE_LOOK.forEach(isleProps);
 
 const Fork = {
   cur: null, nextD: 1e9, parts: [], sign: null, told: false,
@@ -40,7 +41,7 @@ const Fork = {
   reset() { this.clear(); this.nextD = Daily.active ? 1e9 : rnd(380, 720); },
   /* se llama al generar la pista, igual que el portal: reserva su propio tramo */
   place() {
-    if (this.cur || Daily.active || G.spawnD < this.nextD || Xmas.gate || Mech.cur && G.spawnD < Mech.cur.b + 20 || Boss.nextD - G.spawnD < 60) return;
+    if (this.cur || Daily.active || G.spawnD < this.nextD || Xmas.gate || Rocket.gate || inSpace(zoneAt(G.spawnD)) || inSpace(zoneAt(G.spawnD + 240)) || Mech.cur && G.spawnD < Mech.cur.b + 20 || Boss.nextD - G.spawnD < 60) return;
     this.build(); const v = speedAt(G.spawnD), a = G.spawnD + 26, n = Math.round(clamp(v * 6.6, 104, 208) / ISLE), b = a + n * ISLE, z = zoneAt(a + 20), gap = v * 1.12, put = (key, d) => { const m = Pool.get('o:' + key); m.position.set(0, 0, -d); this.parts.push(m); };
     put('punta' + z, a); for (let i = 0; i < n; i++) put('isla' + z, a + ISLE * (i + .5)); const end = Pool.get('o:punta' + z); end.position.set(0, 0, -b); end.rotation.y = Math.PI; this.parts.push(end); this.sign.position.set(0, 0, -(a + 1)); this.sign.visible = true;
     // izquierda: pocas flores y un solo obstáculo
@@ -102,7 +103,7 @@ const Folks = {
   clear() { for (const g of this.groups) for (const p of g.who) { p.m.visible = false; this.free.push(p.m); } this.groups = []; },
   reset() { this.clear(); this.nextD = 40; this.told = false; },
   spawn() {
-    while (this.nextD < G.dist + 105) { const d = this.nextD, c = Mech.cur; this.nextD += rnd(36, 62); if (c && d > c.a - 12 && d < c.b + 12) continue; this.side *= -1; const n = 2 + (Math.random() < .5); this.groups.push({ d, k: this.side, done: false, joy: 0, who: Array.from({ length: n }, (_, i) => ({ m: this.mesh(), off: (i - (n - 1) / 2) * 1.35, x: 5.7 + (i % 2) * .4, ph: rnd(0, 9), s: rnd(1.55, 1.8) })) }); }
+    while (this.nextD < G.dist + 105) { const d = this.nextD, c = Mech.cur; this.nextD += rnd(36, 62); if (c && d > c.a - 12 && d < c.b + 12 || inSpace(zoneAt(d))) continue; this.side *= -1; const n = 2 + (Math.random() < .5); this.groups.push({ d, k: this.side, done: false, joy: 0, who: Array.from({ length: n }, (_, i) => ({ m: this.mesh(), off: (i - (n - 1) / 2) * 1.35, x: 5.7 + (i % 2) * .4, ph: rnd(0, 9), s: rnd(1.55, 1.8) })) }); }
   },
   step(dt) {
     for (const c of coins) if (c.arc > 0) c.arc = Math.max(0, c.arc - dt * 1.45);

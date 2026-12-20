@@ -11,7 +11,7 @@ const LOGROS = [
   { id: 'poderes', name: 'Bien equipado', text: n => `Usa ${fmt(n)} potenciadores`, lv: [10, 75, 300], val: () => tot('powers') },
   { id: 'carreras', name: 'Otra vuelta más', text: n => `Juega ${fmt(n)} carreras`, lv: [10, 50, 200], val: () => save.runs },
   { id: 'jefes', name: 'Domador de jefes', text: n => n === 1 ? 'Gana una pelea contra un jefe' : `Gana ${n} peleas contra jefes`, lv: [1, 10, 40], val: () => tot('bosses') },
-  { id: 'pueblo', name: 'Arquitecto', text: n => n === 1 ? 'Termina una construcción del pueblo' : `Termina ${n} construcciones del pueblo`, lv: [1, 3, 7], val: () => Town.finished() },
+  { id: 'pueblo', name: 'Arquitecto', text: n => n === 1 ? 'Termina una construcción del pueblo' : `Termina ${n} construcciones del pueblo`, lv: [1, 3, 9], val: () => Town.finished() },
   { id: 'amigos', name: 'Gran familia', text: n => `Ten ${n} ajolotes`, lv: [3, 6, 10], val: () => save.skins.length },
   { id: 'retos', name: 'Puntual como el correo', text: n => n === 1 ? 'Completa un desafío diario' : `Completa ${n} desafíos diarios`, lv: [1, 7, 30], val: () => save.tot.retos || 0 },
   { id: 'caminos', name: 'Por el lado difícil', text: n => n === 1 ? 'Termina un camino difícil' : `Termina ${n} caminos difíciles`, lv: [1, 10, 40], val: () => tot('dificil') },
@@ -28,7 +28,13 @@ const LOGROS = [
   { id: 'colibri', name: 'Dedos de oro', text: () => 'Atrapa al colibrí dorado', lv: [1], val: () => save.birds || 0 },
   { id: 'rayo', name: 'Más rápido que el rayo', text: () => 'Gánale la carrera a Rayo', lv: [1], val: () => tot('rayo') },
   { id: 'patos', name: 'Cuidado con los patos', text: () => 'Sobrevive a una estampida', lv: [1], val: () => tot('patos') },
-  { id: 'album', name: 'Viajero', text: n => `Consigue las ${n} postales del álbum`, lv: [7], pay: 400, val: () => save.cards.filter(z => z < XMAS).length },
+  { id: 'album', name: 'Viajero', text: n => `Consigue las ${n} postales del álbum`, lv: [9], pay: 400, val: () => save.cards.filter(z => TOWN_ORDER.includes(z)).length },
+  { id: 'tormenta', name: 'Ojos de arena', text: () => 'Cruza una tormenta de arena sin perder el rastro', lv: [1], val: () => tot('tormenta') },
+  { id: 'melodia', name: 'Pianista de luz', text: () => 'Toca la melodía completa en la ciudad del futuro', lv: [1], val: () => tot('melodia') },
+  { id: 'luna', name: 'Un pequeño paso', text: n => n === 1 ? 'Llega a la Luna en el cohete' : `Viaja ${n} veces en el cohete`, lv: [1, 5, 20], val: () => tot('luna') },
+  { id: 'constela', name: 'Une las estrellas', text: n => n === 1 ? 'Completa una constelación' : `Completa ${n} constelaciones`, lv: [1, 10, 30], val: () => tot('constela') },
+  { id: 'agujero', name: 'Nada me atrapa', text: n => `Escapa de ${n} agujeros negros`, lv: [5], val: () => tot('agujero') },
+  { id: 'cajas', name: 'Manos curiosas', text: n => n === 1 ? 'Abre una caja sorpresa' : `Abre ${n} cajas sorpresa`, lv: [1, 10, 50], val: () => save.tot.cajas || 0 },
   { id: 'navidad', name: 'Espíritu navideño', text: () => 'Cruza el portal a Villa Navidad (en diciembre)', lv: [1], val: () => tot('villa') },
   { id: 'feria', name: 'Año nuevo, canal nuevo', text: () => 'Cruza el portal a la Feria de Año Nuevo (en enero)', lv: [1], val: () => tot('feria') }
 ];
@@ -42,7 +48,7 @@ const Logros = {
   init() { if (!save.tot.dist && save.runs > 0) save.tot.dist = save.bestDist; this.check(); }, // quien ya jugaba conserva lo que se puede saber
   start() { this.live = true; this.near = 0; this.news = []; },
   /* al terminar la carrera, sus números pasan a los totales una sola vez */
-  finish() { this.check(); if (this.live) { this.live = false; for (const k of ['dist', 'coins', 'jumps', 'slides', 'powers', 'bosses', 'garza', 'carpa', 'limpia', 'rayo', 'patos', 'villa', 'feria', 'dificil', 'vecinos']) save.tot[k] = Math.floor((save.tot[k] || 0) + (stats[k] || 0)); } const e = $('r-logros'); e.hidden = !this.news.length; e.textContent = this.news.length ? (this.news.length > 1 ? 'Logros nuevos: ' : 'Logro nuevo: ') + this.news.join(', ') : ''; },
+  finish() { this.check(); if (this.live) { this.live = false; for (const k of ['dist', 'coins', 'jumps', 'slides', 'powers', 'bosses', 'garza', 'carpa', 'limpia', 'rayo', 'patos', 'villa', 'feria', 'dificil', 'vecinos', 'tormenta', 'melodia', 'luna', 'constela', 'agujero']) save.tot[k] = Math.floor((save.tot[k] || 0) + (stats[k] || 0)); } const e = $('r-logros'); e.hidden = !this.news.length; e.textContent = this.news.length ? (this.news.length > 1 ? 'Logros nuevos: ' : 'Logro nuevo: ') + this.news.join(', ') : ''; },
   check() {
     let won = 0, got = 0;
     for (const l of LOGROS) { let n = save.logros[l.id] || 0; const v = l.val(); while (n < l.lv.length && v >= l.lv[n]) { const p = this.pay(l, n); n++; save.logros[l.id] = n; save.coins += p; got += p; won++; this.news.push(l.name); this.queue.push([l.name, l.text(l.lv[n - 1]), p, this.medal(l, n)]); } }
