@@ -2,7 +2,7 @@
 /* Villa Navidad (mundo 7): solo existe en diciembre. Se entra por un portal que ocupa un carril;
    adentro se juntan bastoncitos de caramelo para comprar cosas exclusivas. */
 const XMAS = 7, LUNA = 11;
-const seasonal = z => z === 7 || z === 8, inSpace = z => z >= LUNA; // mundos de temporada, y los que solo se alcanzan en cohete
+const seasonal = z => z === 7 || z === 8, inSpace = z => z === 11 || z === 12; // mundos de temporada, y los que solo se alcanzan en cohete
 Object.assign(PALS, { navidad: { top: '#0b1140', mid: '#2c3f9e', hor: '#f2a0b8', sun: '#fff6dc', key: '#ffdcc0', hemi: '#a9b8ff', gnd: '#5a5490', deep: '#1a3a80', shal: '#5aa8d8', foam: '#ffffff', mount: '#3a4690', keyI: .72, hemiI: .66, glow: 1, night: .8, disc: [.26, .3, -1] } });
 { const p = PALS.navidad; for (const n in p) if (typeof p[n] === 'string') p[n] = lin(p[n]); p.disc = new V3(...p.disc).normalize(); }
 TINT.navidad = { dia: 0, tarde: 0, noche: 0, alba: 0 };
@@ -110,4 +110,4 @@ const Xmas = {
   },
   // la tienda de temporada está en feria.js
 };
-{ const open = Town.isOpen; Town.isOpen = function (z) { return !seasonal(z) && !inSpace(z) && open.call(this, z); }; }
+{ const open = Town.isOpen; Town.isOpen = function (z) { return !seasonal(z) && z < LUNA && open.call(this, z); }; }

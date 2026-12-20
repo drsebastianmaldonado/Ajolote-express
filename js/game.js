@@ -292,6 +292,7 @@ function splash(n, wave = true) {
 }
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', Space: 'up', ArrowDown: 'down', KeyS: 'down', KeyB: 'board', ShiftLeft: 'board' };
 addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.code !== 'Escape') return; // escribiendo un nombre o un código
   if (e.code === 'Escape' || e.code === 'KeyP') { if (G.state === 'play') pause(); else if (G.state === 'pause') resume(); else if (G.state === 'menu') DO.back(); return; }
   const a = KEYS[e.code];
   if (a && G.state === 'play') { e.preventDefault(); if (!e.repeat) act(a); }
@@ -404,6 +405,7 @@ let stepT = 0;
 const seenMoving = new WeakSet();
 let hinted = false, airT = 0, smokeT = 0;
 const PETALS = [['#ffffff', '#ffb3cf', '#ffe08a'], ['#ff9a12', '#ffd24a', '#ff5d8f'], ['#fff07a', '#ffe14a', '#d8ff7a'], ['#c48cf0', '#ffc6e0', '#ffffff'], ['#4de3ff', '#b98cff', '#9ffcff'], ['#ff5a1c', '#ffb03a', '#ffe07a'], ['#ffffff', '#ffffff', '#dcefff'], ['#ffffff', '#ffffff', '#ffe9a8'], ['#ffd24a', '#ff4f9a', '#4de3ff'], ['#ffe0a0', '#f0c070', '#fff2cc'], ['#4de3ff', '#ff4fa8', '#b98cff'], ['#ffffff', '#cfd8ff', '#ffe9b0'], ['#ffffff', '#ff9ff0', '#8fd8ff']].map(a => a.map(lin));
+PETALS[13] = ['#ff5d8f', '#ffc42e', '#8ff0e4', '#ffffff'].map(lin); PETALS[14] = ['#ffb03a', '#8ff0ff', '#ff7ad9'].map(lin);
 const SMOKE = lin('#f3eef5');
 /* Vida en el aire: pétalos de día, luciérnagas de noche, humo y espuma de los barcos */
 function ambience(dt) {
@@ -534,7 +536,7 @@ function draw(dt, moved) {
 
 /* ---------- Interfaz ---------- */
 const icon = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const VIEWS = ['menu', 'hud', 'pausa', 'over', 'revive', 'shop', 'misiones', 'ayuda', 'cofre', 'album', 'record', 'pueblo', 'abierto', 'reinicio', 'desafio', 'logros', 'cajas', 'carrera', 'llegada', 'sala', 'amigos', 'ruleta', 'rangos'];
+const VIEWS = ['menu', 'hud', 'pausa', 'over', 'revive', 'shop', 'misiones', 'ayuda', 'cofre', 'album', 'record', 'pueblo', 'abierto', 'reinicio', 'desafio', 'logros', 'cajas', 'carrera', 'llegada', 'sala', 'amigos', 'ruleta', 'rangos', 'nombre'];
 function show(v) {
   document.body.dataset.view = v; VIEWS.forEach(n => { $(n).hidden = n !== v; });
   if (v === 'menu') { Menu.draw(); }
@@ -542,7 +544,7 @@ function show(v) {
   if (v === 'ayuda') $('o-version').textContent = 'Versión ' + VER;
   if (v === 'ayuda') $('b-recuperar').hidden = !backup();
   if (v === 'logros') Logros.draw();
-  if (v === 'desafio') Daily.draw(); if (v === 'carrera') { Race.intro(); Online.card(); Rank.card(); } if (v === 'ruleta') Wheel.draw(); if (v === 'rangos') Rank.list(); if (v === 'sala') Online.html = '';
+  if (v === 'desafio') Daily.draw(); if (v === 'carrera') { Race.intro(); Online.card(); Rank.card(); } if (v === 'ruleta') Wheel.draw(); if (v === 'rangos') Rank.list(); if (v === 'sala') Online.html = ''; Amigos.draw();
   if (v === 'cofre') Chest.draw(); if (v === 'album') Album.draw();
   if (v === 'shop') shopDraw();
   if (v === 'misiones') { missionList('q-list'); $('q-mult').textContent = `Tu multiplicador es x${baseMult()}. Completa las tres para subirlo a x${baseMult() + 1}.`; }
@@ -633,7 +635,7 @@ const DO = {
   askreset() { show('reinicio'); },
   reset() { try { localStorage.setItem(BACKUP_KEY, JSON.stringify(save)); } catch (e) { /* sin almacenamiento */ } loadGame(FRESH); },
   restore() { const old = backup(); if (!old) return; try { localStorage.removeItem(BACKUP_KEY); } catch (e) { /* sin almacenamiento */ } loadGame(old); },
-  race() { show('carrera'); }, racego() { Race.online || Race.ranked ? Online.again() : Race.play(); }, bots() { Race.stop(); Race.play(); }, online() { Online.find(); }, nick() { Online.reroll(); }, amigos() { show('amigos'); }, crear() { Online.create(); }, entrar() { Online.join(); }, empezar() { Online.press(); }, compartir() { Online.share(); }, salasale() { Online.leave(); show('carrera'); }, play() { Daily.stop(); Race.stop(); startRun(); }, again() { Race.active ? Race.online || Race.ranked ? Online.again() : Race.play() : Daily.active ? Daily.play() : startRun(); }, daily() { show('desafio'); }, dailygo() { Daily.play(); }, pause, resume, skip: finish, board: useBoard,
+  race() { show('carrera'); }, racego() { Race.online || Race.ranked ? Online.again() : Race.play(); }, bots() { Race.stop(); Race.play(); }, online() { Online.find(); }, nick() { Names.open(); }, nombreok() { Names.save(); }, nombreazar() { Names.random(); }, nombresale() { show(Names.from); }, amigos() { Amigos.open(); }, amigosale() { Amigos.close(); }, agregar() { Amigos.add(); }, micodigo() { Amigos.share(); }, crear() { Online.create(); }, entrar() { Online.join(); }, empezar() { Online.press(); }, compartir() { Online.share(); }, salasale() { Online.leave(); show('carrera'); }, play() { Daily.stop(); Race.stop(); startRun(); }, again() { Race.active ? Race.online || Race.ranked ? Online.again() : Race.play() : Daily.active ? Daily.play() : startRun(); }, daily() { show('desafio'); }, dailygo() { Daily.play(); }, pause, resume, skip: finish, board: useBoard,
   revive() { clearInterval(reviveTimer); revive(); },
   menu() { if (G.state === 'pause') { Pause.stop(); finish(true); } toMenu(); }, party() { G.state = 'over'; show('over'); },
   town() { if (G.state !== 'menu') toMenu(); Town.enter((Town.goal() || { z: 0 }).z); show('pueblo'); Town.ui(); }, townnext() { Town.go(1); }, townprev() { Town.go(-1); }, townbuy() { Town.buy(); }, giftwear() { save.skin = GIFT[Town.gift]; wear(save.skin); Town.guest = null; store(); Sound.play('buy'); $('n-usar').hidden = true; parts.burst(-3, 1.5, -3.5, C_PARTY, 30, 5); }, townback() { show('pueblo'); Town.ui(); }, towngo() { const z = Town.gift; Route.once = z; show('menu'); startRun(); },

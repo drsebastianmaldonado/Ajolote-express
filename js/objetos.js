@@ -38,7 +38,7 @@ const Gear = {
     for (let i = this.shots.length - 1; i >= 0; i--) { const s = this.shots[i]; s.t += dt / .85; if (s.t >= 1) { Pool.put(s.m); this.shots.splice(i, 1); this.land(s.type, s.to); } }
     this.boxes = this.boxes.filter(o => o.d - G.dist > -8 || (Pool.put(o.m), false)); this.peels = this.peels.filter(o => !o.gone && o.d - G.dist > -70 || (Pool.put(o.m), false));
     // los bots también tiran, pero nunca te pegan dos veces seguidas
-    for (const b of Race.bots) { if (b.hurtT > 0) b.hurtT -= dt; if (b instanceof Remote && b.live || b.done || Race.t < 7) continue; b.gearT = (b.gearT === undefined ? rnd(3, 10) : b.gearT) - dt; if (b.gearT > 0) continue; b.gearT = rnd(9, 16); let t = pick(GEARS), to = t === 'cascara' ? null : this.aim(b.d, b); if (t !== 'cascara' && (to === undefined || to === null && Race.t - this.lastHit < 8)) t = 'cascara'; this.fire(t, b, t === 'cascara' ? null : to, true); }
+    for (const b of Race.bots) { if (b.hurtT > 0) b.hurtT -= dt; if (b instanceof Remote && b.live || b.done || Race.t < 7) continue; b.gearT = (b.gearT === undefined ? rnd(3, 10) : b.gearT) - dt; if (b.gearT > 0) continue; b.gearT = rnd(9, 16) * lerp(1, .62, Race.level()); let t = pick(GEARS), to = t === 'cascara' ? null : this.aim(b.d, b); if (t !== 'cascara' && (to === undefined || to === null && Race.t - this.lastHit < lerp(9, 5.5, Race.level()))) t = 'cascara'; this.fire(t, b, t === 'cascara' ? null : to, true); }
   },
   draw(dt) {
     if (!Race.active) return; const t = G.t;

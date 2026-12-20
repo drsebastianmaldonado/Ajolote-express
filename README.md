@@ -26,6 +26,9 @@ Funciona en el navegador, en computadora y en celular (parado). No hay que insta
 - Cajas sorpresa con flores y cartas, y una pausa con burbujas, chistes y modo foto
 - Carrera contrarreloj online contra otras personas, con salas para amigos; si no hay gente, contra bots
 - Competitivo con copas y siete rangos, y objetos para tirar a los rivales
+- Amigos con código propio, aviso de quién está en línea e invitaciones (cifrado, sin chat)
+- Nombre propio con filtro de malas palabras
+- Dos pistas solo para carreras: Estadio Axolotl y Circuito nocturno
 - Carrito de mina en la cueva, eclipses y ruleta diaria
 - Ajolotes y tablas para coleccionar
 

@@ -22,7 +22,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Chango&display=swap">
-<link rel="stylesheet" href="css/style.css?v=17">
+<link rel="stylesheet" href="css/style.css?v=18">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -34,6 +34,8 @@
   <symbol id="i-gear" viewBox="0 0 24 24"><path d="M10 2h4l.6 2.800 2.400 1.400 2.700-.9 2 3.400-2.100 1.900v2.800l2.100 1.900-2 3.400-2.700-.9-2.400 1.400L14 22h-4l-.6-2.800L7 17.800l-2.700.9-2-3.400 2.100-1.900v-2.800L2.300 8.700l2-3.400 2.700.9 2.400-1.400z" fill="#c9d4ee" stroke="#23173f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="12" cy="12" r="3.400" fill="#fff6e4" stroke="#23173f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
   <symbol id="i-gema" viewBox="0 0 24 24"><path d="M6 4h12l4 6-10 11L2 10z" fill="#4de3ff" stroke="#23173f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M2 10h20M8.500 10L12 21l3.500-11L12 4z" fill="none" stroke="#23173f" stroke-width="1.300" stroke-linejoin="round"/></symbol>
   <symbol id="i-lista" viewBox="0 0 24 24"><path d="M5 4h14v18H5z" fill="#fff6e4" stroke="#23173f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M9 2h6v4H9z" fill="#ffc42e" stroke="#23173f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M8 11l1.500 1.500L12 10M8 17l1.500 1.500L12 16M14 11.500h2.500M14 17.500h2.500" fill="none" stroke="#12899a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-lapiz" viewBox="0 0 24 24"><path d="M4 20l1.200-5L16 4.200a2 2 0 0 1 2.800 0l1 1a2 2 0 0 1 0 2.800L9 18.800z" fill="#ffc42e" stroke="#23173f" stroke-width="2.200" stroke-linejoin="round"/><path d="M14 6.200l3.800 3.800" stroke="#e0334f" stroke-width="2.600"/></symbol>
+  <symbol id="i-amigos" viewBox="0 0 24 24"><g stroke="#23173f" stroke-width="2" stroke-linejoin="round"><path d="M11 20c0-4 2-6 5.500-6s5.500 2 5.500 6z" fill="#35cfc0"/><circle cx="16.500" cy="9" r="3.800" fill="#8ff0e4"/><path d="M1.500 21c0-4.500 2.300-6.800 6.500-6.800s6.500 2.300 6.500 6.800z" fill="#e0334f"/><circle cx="8" cy="8.500" r="4.500" fill="#ffb3c6"/></g></symbol>
   <symbol id="i-lotl" viewBox="0 0 24 24"><path d="M5 9L1.500 5M4.500 12H1M5 15l-3.500 3.500M19 9l3.500-4M19.500 12H23M19 15l3.500 3.500" stroke="#d3164f" stroke-width="3" stroke-linecap="round"/><ellipse cx="12" cy="12" rx="8" ry="7" fill="#ff9db3" stroke="#23173f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="8.800" cy="11.500" r="1.500" fill="#23173f"/><circle cx="15.200" cy="11.500" r="1.500" fill="#23173f"/><path d="M9.500 15q2.500 2 5 0" fill="none" stroke="#23173f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
   <symbol id="i-mejora" viewBox="0 0 24 24"><path d="M12 2l9 9h-5v10H8V11H3z" fill="#8dff6a" stroke="#23173f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
   <symbol id="i-mundo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#4dc3ff" stroke="#23173f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M4 9c4-1 5 1 4 3s2 2 2 4-2 3-3 4M14 3c-1 3 1 4 3 4s3 3 1 5 1 3 3 2" fill="none" stroke="#4fae57" stroke-width="3" stroke-linecap="round"/></symbol>
@@ -84,6 +86,7 @@
   </nav>
   <nav class="lado der" aria-label="Modos y colección">
     <button class="ficho" data-do="race" id="b-carrera" style="--c:#ff5d6a"><span><svg aria-hidden="true"><use href="#i-bandera"/></svg></span><b>Carrera</b><em class="punto" hidden>!</em></button>
+    <button class="ficho" data-do="amigos" id="b-amigos" style="--c:#b79bff"><span><svg aria-hidden="true"><use href="#i-amigos"/></svg></span><b>Amigos</b><em class="punto" hidden>!</em><em class="verde" hidden></em></button>
     <button class="ficho" data-do="logros" id="b-logros" style="--c:#ffd24a"><span><svg aria-hidden="true"><use href="#i-medalla"/></svg></span><b>Logros</b><em class="punto" hidden>!</em></button>
     <button class="ficho" data-do="album" id="b-album" style="--c:#7ed06a"><span><svg aria-hidden="true"><use href="#i-postal"/></svg></span><b>Álbum</b><em class="punto" hidden>!</em></button>
     <button class="ficho" data-do="season" id="b-temporada" style="--c:#e8243c"><span><svg aria-hidden="true"><use href="#i-baston"/></svg></span><b>Navidad</b><em class="punto" hidden>!</em></button>
@@ -146,13 +149,13 @@
 
 <section id="carrera" class="modal" hidden><div class="card">
   <h2>Contrarreloj</h2>
-  <div class="apodo"><span id="o-cara"></span><div><small>Tu apodo</small><b id="o-nombre"></b></div><button data-do="nick" aria-label="Cambiar apodo"><svg aria-hidden="true"><use href="#i-dado"/></svg></button></div>
+  <div class="apodo"><span id="o-cara"></span><div><small>Tu nombre</small><b id="o-nombre"></b></div><button data-do="nick" aria-label="Cambiar tu nombre"><svg aria-hidden="true"><use href="#i-lapiz"/></svg></button></div>
   <button id="g-rango" data-do="rangos" aria-label="Ver los rangos"></button>
   <button class="main" data-do="online"><svg aria-hidden="true"><use href="#i-copa"/></svg>Competitivo</button>
   <p class="nota">Online, por copas. Irse a la mitad cuenta como perder.</p>
   <div class="trio duo"><button data-do="amigos"><svg aria-hidden="true"><use href="#i-lotl"/></svg>Con amigos</button><button data-do="bots"><svg aria-hidden="true"><use href="#i-robot"/></svg>Práctica</button></div>
   <dl><div><dt>Mejor tiempo</dt><dd id="c-mejor">Sin tiempo</dd></div><div><dt>Ganadas</dt><dd id="c-ganadas">0</dd></div><div><dt>Corridas</dt><dd id="c-corridas">0</dd></div></dl>
-  <p class="chica">Los demás solo ven tu apodo, tu ajolote, tu rango y dónde vas en la pista.</p>
+  <p class="chica">Los demás solo ven tu nombre, tu ajolote, tu rango y dónde vas en la pista.</p>
 </div></section>
 
 <section id="rangos" class="modal" hidden><div class="card">
@@ -170,11 +173,26 @@
 </div></section>
 
 <section id="amigos" class="modal" hidden><div class="card">
-  <h2>Con amigos</h2>
-  <p>Crea una sala y pásales el código, o escribe el código que te dieron.</p>
-  <button class="main" data-do="crear">Crear sala</button>
+  <h2>Amigos</h2>
+  <div class="apodo"><span id="f-cara"></span><div><small>Tu nombre</small><b id="f-nombre"></b></div><button data-do="nick" aria-label="Cambiar tu nombre"><svg aria-hidden="true"><use href="#i-lapiz"/></svg></button></div>
+  <div id="f-mio"><div><small>Tu código de amigo</small><b id="f-codigo"></b></div><button id="f-mandar" data-do="micodigo">Enviar</button></div>
+  <ul id="f-lista"></ul>
+  <div class="entrar"><input id="f-entrada" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="90" placeholder="Código de tu amigo" aria-label="Código de tu amigo"><button data-do="agregar">Agregar</button></div>
+  <p id="f-error" role="status"></p>
+  <p class="chica">Agrega solo a gente que conoces. Tus amigos ven tu nombre y si estás jugando.</p>
+  <h3>Sala con código</h3>
+  <button data-do="crear" id="f-crear">Crear sala</button>
   <div class="entrar"><input id="o-entrada" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0000" aria-label="Código de la sala"><button data-do="entrar">Entrar</button></div>
   <p id="o-error" role="status"></p>
+</div></section>
+
+<section id="nombre" class="modal" hidden><div class="card">
+  <h2>Tu nombre</h2>
+  <input id="n-entrada" autocomplete="off" spellcheck="false" maxlength="14" placeholder="Escribe tu nombre" aria-label="Tu nombre">
+  <p id="n-error" role="status"></p>
+  <button class="main" data-do="nombreok">Guardar</button>
+  <button data-do="nombreazar" id="n-azar"><svg aria-hidden="true"><use href="#i-dado"/></svg>Uno al azar</button>
+  <p class="chica">Lo ven las personas con las que corres. Usa un apodo, no tu nombre completo ni tu teléfono.</p>
 </div></section>
 
 <section id="sala" class="modal" hidden><div class="card">
@@ -184,6 +202,7 @@
   <div id="o-rueda" aria-hidden="true"><i></i><i></i><i></i></div>
   <ul id="o-lista"></ul>
   <p id="o-aviso" role="status" hidden></p>
+  <div id="o-amigos" hidden></div>
   <button id="o-compartir" data-do="compartir" hidden><svg aria-hidden="true"><use href="#i-carta"/></svg>Enviar a mis amigos</button>
   <button class="main" id="o-empezar" data-do="empezar" hidden>Empezar</button>
 </div></section>
@@ -324,6 +343,7 @@
   <button class="main" data-do="party">Seguir</button>
 </section>
 
+<div id="convite" role="alert"></div>
 <div id="medalla" role="status"></div>
 <div id="girar" role="alert" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="38" y="14" width="44" height="84" rx="8" fill="#fff6e4" stroke="#23173f" stroke-width="5"/><rect x="45" y="24" width="30" height="58" rx="2" fill="#35cfc0"/><circle cx="60" cy="90" r="3.500" fill="#23173f"/></svg><h2>Gira tu celular</h2><p>Ajolote Exprés se juega parado.</p></div>
 
@@ -337,54 +357,57 @@ addEventListener('error', () => {
 }, true);
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/version.js?v=17"></script>
-<script src="js/engine.js?v=17"></script>
-<script src="js/movil.js?v=17"></script>
-<script src="js/models.js?v=17"></script>
-<script src="js/characters.js?v=17"></script>
-<script src="js/maps.js?v=17"></script>
-<script src="js/boats.js?v=17"></script>
-<script src="js/post.js?v=17"></script>
-<script src="js/boss.js?v=17"></script>
-<script src="js/boards.js?v=17"></script>
-<script src="js/audio.js?v=17"></script>
-<script src="js/worlds.js?v=17"></script>
-<script src="js/extras.js?v=17"></script>
-<script src="js/mechs.js?v=17"></script>
-<script src="js/mechfx.js?v=17"></script>
-<script src="js/tracks.js?v=17"></script>
-<script src="js/bossfx.js?v=17"></script>
-<script src="js/bossplus.js?v=17"></script>
-<script src="js/caida.js?v=17"></script>
-<script src="js/carpa.js?v=17"></script>
-<script src="js/carpafx.js?v=17"></script>
-<script src="js/town.js?v=17"></script>
-<script src="js/townfx.js?v=17"></script>
-<script src="js/navidad.js?v=17"></script>
-<script src="js/reto.js?v=17"></script>
-<script src="js/feria.js?v=17"></script>
-<script src="js/premium.js?v=17"></script>
-<script src="js/luz.js?v=17"></script>
-<script src="js/marcador.js?v=17"></script>
-<script src="js/caminos.js?v=17"></script>
-<script src="js/desierto.js?v=17"></script>
-<script src="js/futuro.js?v=17"></script>
-<script src="js/terrazas.js?v=17"></script>
-<script src="js/mina.js?v=17"></script>
-<script src="js/espacio.js?v=17"></script>
-<script src="js/decorado.js?v=17"></script>
-<script src="js/poderes.js?v=17"></script>
-<script src="js/carrera.js?v=17"></script>
-<script src="js/objetos.js?v=17"></script>
-<script src="js/online.js?v=17"></script>
-<script src="js/cajas.js?v=17"></script>
-<script src="js/pausa.js?v=17"></script>
-<script src="js/eclipse.js?v=17"></script>
-<script src="js/ruleta.js?v=17"></script>
-<script src="js/menu.js?v=17"></script>
-<script src="js/lobby.js?v=17"></script>
-<script src="js/logros.js?v=17"></script>
-<script src="js/game.js?v=17"></script>
+<script src="js/version.js?v=18"></script>
+<script src="js/engine.js?v=18"></script>
+<script src="js/movil.js?v=18"></script>
+<script src="js/models.js?v=18"></script>
+<script src="js/characters.js?v=18"></script>
+<script src="js/maps.js?v=18"></script>
+<script src="js/boats.js?v=18"></script>
+<script src="js/post.js?v=18"></script>
+<script src="js/boss.js?v=18"></script>
+<script src="js/boards.js?v=18"></script>
+<script src="js/audio.js?v=18"></script>
+<script src="js/worlds.js?v=18"></script>
+<script src="js/extras.js?v=18"></script>
+<script src="js/mechs.js?v=18"></script>
+<script src="js/mechfx.js?v=18"></script>
+<script src="js/tracks.js?v=18"></script>
+<script src="js/bossfx.js?v=18"></script>
+<script src="js/bossplus.js?v=18"></script>
+<script src="js/caida.js?v=18"></script>
+<script src="js/carpa.js?v=18"></script>
+<script src="js/carpafx.js?v=18"></script>
+<script src="js/town.js?v=18"></script>
+<script src="js/townfx.js?v=18"></script>
+<script src="js/navidad.js?v=18"></script>
+<script src="js/reto.js?v=18"></script>
+<script src="js/feria.js?v=18"></script>
+<script src="js/premium.js?v=18"></script>
+<script src="js/luz.js?v=18"></script>
+<script src="js/marcador.js?v=18"></script>
+<script src="js/caminos.js?v=18"></script>
+<script src="js/desierto.js?v=18"></script>
+<script src="js/futuro.js?v=18"></script>
+<script src="js/terrazas.js?v=18"></script>
+<script src="js/mina.js?v=18"></script>
+<script src="js/espacio.js?v=18"></script>
+<script src="js/decorado.js?v=18"></script>
+<script src="js/poderes.js?v=18"></script>
+<script src="js/carrera.js?v=18"></script>
+<script src="js/objetos.js?v=18"></script>
+<script src="js/nombre.js?v=18"></script>
+<script src="js/online.js?v=18"></script>
+<script src="js/amigos.js?v=18"></script>
+<script src="js/pistas.js?v=18"></script>
+<script src="js/cajas.js?v=18"></script>
+<script src="js/pausa.js?v=18"></script>
+<script src="js/eclipse.js?v=18"></script>
+<script src="js/ruleta.js?v=18"></script>
+<script src="js/menu.js?v=18"></script>
+<script src="js/lobby.js?v=18"></script>
+<script src="js/logros.js?v=18"></script>
+<script src="js/game.js?v=18"></script>
 <script>
 /* App instalable: guarda el juego para jugar sin internet */
 if ('serviceWorker' in navigator && location.hostname !== 'localhost') { const had = !!navigator.serviceWorker.controller; let done = false; addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
