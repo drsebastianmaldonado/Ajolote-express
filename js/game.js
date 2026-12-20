@@ -437,7 +437,7 @@ function update(dt) {
   } else if (G.state === 'dead') {
     P.vy -= GRAV * .6 * dt; P.y = Math.max(groundAt(P.y), P.y + P.vy * dt); if ((G.over -= dt) <= 0) offerRevive();
   } else if (G.podium) { mode = 'fiesta'; if (G.state === 'record') Party.step(dt); }
-  else if (G.state === 'menu') mode = showBoard() ? 'surf' : 'idle';
+  else if (G.state === 'menu') mode = Menu.mode(dt);
   Sound.setZone(Boss.on ? 4 : ZONES[zoneAt(G.dist)].music);
   spawnScenery(); recycle(); draw(dt, G.dist - before); hud();
 }
@@ -514,7 +514,7 @@ function draw(dt, moved) {
   const sky = P.air && !Boss.land, mg = Mech.snow() ? Mech.H(G.dist + 5) - Mech.H(G.dist - 3) : 0; tiltCam = damp(tiltCam, clamp(mg, -1.5, 1.5), 3, dt); airCam = damp(airCam, sky ? 1 : 0, 2.4, dt); camRoll = damp(camRoll, sky && !calm ? lean * .07 : 0, 6, dt);
   camY = damp(camY, sky ? AIR_MID + (P.y - AIR_MID) * .45 : P.y, Boss.land ? 16 : P.flying ? 3 : 6, dt); camX = damp(camX, P.x, 9, dt);
   const shop = document.body.dataset.view === 'shop', wide = asp > 1.05, far = wide ? 0 : clamp((1.05 - asp) * 3.4, 0, 2.1);
-  camA.set(.9, 1.25, -4.1 - far); lookA.set(wide ? 1.05 : 0, wide ? .92 : shop ? -.15 : .5, 0);
+  camA.set(.9, 1.25, -4.1 - far); lookA.set(wide && shop ? 1.05 : 0, wide ? shop ? .92 : .72 : shop ? -.15 : .78, 0); if (!shop) { camA.x = .55; camA.y = 1.45; camA.z -= wide ? .9 : 1.35; }
   if (G.podium) { camA.set(1, 2.3, -7.4 - far * 1.5); lookA.set(wide ? 1.75 : 0, wide ? 1.75 : 2.35, 0); } // plano abierto para la fiesta
   if (Town.open) Town.cam(camA, lookA, wide, far);
   camB.set(camX * .74, 4.35 + camY * .82 + airCam * 2, 7.3 + airCam * 1.4); lookB.set(camX * .82, 1.35 + camY * .9 + airCam * .6 + tiltCam * .7, -7.5);
@@ -537,7 +537,7 @@ const icon = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const VIEWS = ['menu', 'hud', 'pausa', 'over', 'revive', 'shop', 'misiones', 'ayuda', 'cofre', 'album', 'record', 'pueblo', 'abierto', 'reinicio', 'desafio', 'logros', 'cajas', 'carrera', 'llegada'];
 function show(v) {
   document.body.dataset.view = v; VIEWS.forEach(n => { $(n).hidden = n !== v; });
-  if (v === 'menu') { $('b-cajas').hidden = !save.boxes.length; $('b-cajas').textContent = `Cajas (${save.boxes.length})`; $('m-best').textContent = fmt(save.best); $('m-coins').textContent = fmt(save.coins); $('m-letters').textContent = save.letters; $('m-mult').textContent = 'x' + baseMult(); $('b-pueblo').classList.toggle('aviso', Town.canBuy()); $('b-cofre').classList.toggle('aviso', Chest.ready()); $('b-desafio').classList.toggle('aviso', !Daily.done()); $('b-logros').classList.toggle('aviso', !!save.logroNuevo); }
+  if (v === 'menu') { Menu.draw(); }
   if (v !== 'pueblo' && v !== 'abierto' && Town.open) Town.leave();
   if (v === 'ayuda') $('b-recuperar').hidden = !backup();
   if (v === 'logros') Logros.draw();
@@ -583,18 +583,17 @@ function shopDraw() {
   $('s-navidad').hidden = !Xmas.on(); if (tab === 'navidad' && !Xmas.on()) tab = 'ajolotes';
   const price = n => icon('flor') + fmt(n);
   const row = (c1, c2, name, note, extra, attr, off, cost, label) => `<li><span class="chip" style="background:${c1};border-color:${c2}"></span><div><b>${name}</b><small>${note}</small>${extra}</div><button ${attr} ${off ? 'disabled' : ''} class="${cost > save.coins ? 'poor' : ''}">${label}</button></li>`;
-  $('s-list').innerHTML = tab === 'navidad' ? Xmas.shop(row) : tab === 'premium' ? premiumList(row) : tab === 'ajolotes'
-    ? SKINS.filter(s => !s.canes || save.skins.includes(s.id)).map(s => { const own = save.skins.includes(s.id), on = save.skin === s.id; return row(s.skin, s.gill, s.name, s.note + giftNote(s.id), '', `data-skin="${s.id}"`, on, own ? 0 : s.cost, on ? 'En uso' : own ? 'Usar' : price(s.cost)); }).join('')
-    : tab === 'tablas' ? row('#fff6e4', '#d81b55', 'Una tabla más', `Cada una se usa una vez y te salva de un choque. Tienes ${save.bubbles}`, '', 'data-bub', false, 300, price(300)) +
-      BOARDS.filter(s => !s.canes || save.boards.includes(s.id)).map(s => { const own = save.boards.includes(s.id), on = save.board === s.id; return row(s.c1, s.c2, s.name, `${s.note}. Dura ${s.dur}\u00a0s`, '', `data-board="${s.id}"`, on, own ? 0 : s.cost, on ? 'En uso' : own ? 'Usar' : price(s.cost)); }).join('')
-    : Object.keys(save.up).map(k => { const max = save.up[k] > 4; return row(POWERS[k].color, '#fff', POWERS[k].name, `${POWERS[k].desc}. Dura ${fmt1(durOf(k))}\u00a0s`, `<em>${[0, 1, 2, 3, 4].map(i => `<i class="${i < save.up[k] ? 'on' : ''}"></i>`).join('')}</em>`, `data-up="${k}"`, max, max ? 0 : upCost(k), max ? 'Al máximo' : price(upCost(k))); }).join('');
+  const grid = ['ajolotes', 'tablas', 'navidad'].includes(tab), L = $('s-list'), keep = L.dataset.tab === tab ? L.scrollTop : 0; L.dataset.tab = tab; L.classList.toggle('rejilla', grid); $('s-ficha').hidden = !grid;
+  L.innerHTML = grid ? Shop.draw(tab) : tab === 'premium' ? premiumList(row) : Object.keys(save.up).map(k => { const max = save.up[k] > 4; return `<li>${fig('p:' + k, POWERS[k].color)}<div><b>${POWERS[k].name}</b><small>${POWERS[k].desc}. Dura ${fmt1(durOf(k))}\u00a0s</small><em>${[0, 1, 2, 3, 4].map(i => `<i class="${i < save.up[k] ? 'on' : ''}"></i>`).join('')}</em></div><button data-up="${k}" ${max ? 'disabled' : ''} class="${!max && upCost(k) > save.coins ? 'poor' : ''}">${max ? 'Al máximo' : price(upCost(k))}</button></li>`; }).join('');
+  if (grid) $('s-ficha').innerHTML = Shop.card(tab); L.scrollTop = keep;
 }
 function pay(n) {
   if (save.coins < n) { Sound.play('no'); $('s-msg').textContent = `Te faltan ${fmt(n - save.coins)} flores`; return false; }
   save.coins -= n; Sound.play('buy'); $('s-msg').textContent = ''; return true;
 }
-$('s-list').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b || 'pronto' in b.dataset) return; Sound.init();
+$('shop').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || 'pronto' in b.dataset || b.dataset.do || b.dataset.tab) return; Sound.init();
+  if (b.dataset.ver) { $('s-msg').textContent = ''; Shop.look(b.dataset.ver); shopDraw(); return; }
   const s = b.dataset.skin, u = b.dataset.up, w = b.dataset.board;
   if (s) {
     Xmas.look = 'skin'; wear(s); // se puede ver puesto aunque falten flores
@@ -615,11 +614,12 @@ function toMenu() {
   resetWorld(); Object.assign(P, { x: 0, y: 0, lane: 0, shield: 0, grace: 0, flying: false, slide: 0, ground: true, chase: 0 });
   G.podium = false; G.state = 'menu'; G.cam = 0; G.speed = START_V; wear(save.skin); show('menu'); Sound.setMusic(.28);
 }
+const perilla = (b, on) => { b.classList.toggle('off', !on); b.setAttribute('aria-pressed', on); };
 function labels() {
   touchHelp();
-  document.querySelectorAll('[data-do=buzz]').forEach(b => { b.hidden = !Buzz.can; b.textContent = save.buzz === false ? 'Vibración apagada' : 'Vibración activada'; }); $('b-full').hidden = !Full.can; $('b-full').textContent = Full.on() ? 'Salir de pantalla completa' : 'Pantalla completa';
-  document.querySelectorAll('[data-do=sound]').forEach(b => { b.innerHTML = icon(save.sound ? 'son' : 'mudo') + (save.sound ? 'Sonido activado' : 'Sonido apagado'); });
-  document.querySelectorAll('[data-do=music]').forEach(b => { b.innerHTML = icon('nota') + (save.music ? 'Música activada' : 'Música apagada'); });
+  document.querySelectorAll('[data-do=buzz]').forEach(b => { b.hidden = !Buzz.can; const on = save.buzz !== false; b.innerHTML = icon('vib') + '<span>Vibración</span>'; perilla(b, on); }); $('b-full').hidden = !Full.can; $('b-full').innerHTML = icon('pantalla') + '<span>Pantalla completa</span>'; perilla($('b-full'), Full.on());
+  document.querySelectorAll('[data-do=sound]').forEach(b => { b.innerHTML = icon(save.sound ? 'son' : 'mudo') + '<span>Sonido</span>'; perilla(b, save.sound); });
+  document.querySelectorAll('[data-do=music]').forEach(b => { b.innerHTML = icon('nota') + '<span>Música</span>'; perilla(b, save.music); });
 }
 const backup = () => { try { return localStorage.getItem(BACKUP_KEY); } catch (e) { return null; } };
 /* Cambia toda la partida por otra; el sonido y la música se quedan como estaban */
@@ -628,7 +628,7 @@ function loadGame(text) {
   store(); Town.migrate(); Logros.live = false; Logros.queue = []; Logros.init(); BOARDS.forEach(b => Board.pick(b.id)); Board.pick(save.board); tab = 'ajolotes'; toMenu();
 }
 const DO = {
-  foto() { Pause.photo(); }, openbox() { Caja.tap(); }, boxes() { if (G.state !== 'menu') toMenu(); Caja.open(() => toMenu()); }, rerun() { if (G.state !== 'pause') return; Pause.stop(); finish(true); DO.again(); },
+  foto() { Pause.photo(); }, skins() { tab = 'ajolotes'; DO.shop(); }, boards() { tab = 'tablas'; DO.shop(); }, season() { tab = 'navidad'; DO.shop(); }, skinprev() { Menu.swap(-1); }, skinnext() { Menu.swap(1); }, openbox() { Caja.tap(); }, boxes() { if (G.state !== 'menu') toMenu(); Caja.open(() => toMenu()); }, rerun() { if (G.state !== 'pause') return; Pause.stop(); finish(true); DO.again(); },
   askreset() { show('reinicio'); },
   reset() { try { localStorage.setItem(BACKUP_KEY, JSON.stringify(save)); } catch (e) { /* sin almacenamiento */ } loadGame(FRESH); },
   restore() { const old = backup(); if (!old) return; try { localStorage.removeItem(BACKUP_KEY); } catch (e) { /* sin almacenamiento */ } loadGame(old); },
@@ -636,7 +636,7 @@ const DO = {
   revive() { clearInterval(reviveTimer); revive(); },
   menu() { if (G.state === 'pause') { Pause.stop(); finish(true); } toMenu(); }, party() { G.state = 'over'; show('over'); },
   town() { if (G.state !== 'menu') toMenu(); Town.enter((Town.goal() || { z: 0 }).z); show('pueblo'); Town.ui(); }, townnext() { Town.go(1); }, townprev() { Town.go(-1); }, townbuy() { Town.buy(); }, giftwear() { save.skin = GIFT[Town.gift]; wear(save.skin); Town.guest = null; store(); Sound.play('buy'); $('n-usar').hidden = true; parts.burst(-3, 1.5, -3.5, C_PARTY, 30, 5); }, townback() { show('pueblo'); Town.ui(); }, towngo() { const z = Town.gift; Route.once = z; show('menu'); startRun(); },
-  shop() { if (G.state !== 'menu') toMenu(); show('shop'); },
+  shop() { if (G.state !== 'menu') toMenu(); for (const k in Shop.sel) Shop.sel[k] = ''; show('shop'); },
   missions() { show('misiones'); }, logros() { show('logros'); }, chest() { show('cofre'); }, openchest() { Chest.open(); }, album() { show('album'); }, help() { show('ayuda'); },
   back() { $('s-msg').textContent = ''; wear(save.skin); Board.pick(save.board); show('menu'); },
   buzz() { save.buzz = save.buzz === false; store(); labels(); Buzz.do(30); }, full() { Full.flip(); },
@@ -647,7 +647,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-do],[data-tab]'); if (!b) return; Sound.init();
   if (!['play', 'again', 'dailygo', 'racego'].includes(b.dataset.do)) Sound.play('click');
   if (G.state === 'menu' && !Sound.level) Sound.setMusic(.28);
-  if (b.dataset.tab) { tab = b.dataset.tab; shopDraw(); } else { DO[b.dataset.do](); if (b.dataset.do === 'board') b.blur(); }
+  if (b.dataset.tab) { tab = b.dataset.tab; $('s-msg').textContent = ''; wear(save.skin); Board.pick(save.board); for (const k in Shop.sel) Shop.sel[k] = ''; shopDraw(); } else { DO[b.dataset.do](); if (b.dataset.do === 'board') b.blur(); }
 });
 $('a-list').addEventListener('click', e => { const b = e.target.closest('[data-world]'); if (!b || b.disabled) return; save.world = +b.dataset.world; store(); Sound.play('click'); resetWorld(); Album.draw(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); Sound.sleep(document.hidden); });

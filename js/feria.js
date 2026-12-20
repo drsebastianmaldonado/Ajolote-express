@@ -75,7 +75,7 @@ Object.assign(Xmas, {
   at(d) { return Route.legs.length > 0 && seasonal(zoneAt(d)); },
   give(n) { save[this.S().key] += n; },
   /* iconos y textos según la temporada */
-  dress() { const s = this.S(); for (const id of ['h-canes', 'r-canes']) $(id).parentElement.querySelector('use').setAttribute('href', '#i-' + s.icon); $('r-dulce').textContent = `${s.many}${s.id === 'navidad' ? ' de caramelo' : ' de la feria'}`; const t = $('s-navidad'); t.textContent = s.tab; t.style.setProperty('--temp', s.color); $('nevada').classList.toggle('feria', s.id === 'feria'); },
+  dress() { const s = this.S(); for (const id of ['h-canes', 'r-canes']) $(id).parentElement.querySelector('use').setAttribute('href', '#i-' + s.icon); $('r-dulce').textContent = `${s.many}${s.id === 'navidad' ? ' de caramelo' : ' de la feria'}`; const t = $('s-navidad'); t.innerHTML = icon(s.icon) + s.tab; t.style.setProperty('--temp', s.color); $('nevada').classList.toggle('feria', s.id === 'feria'); },
   reset() { this.init(); const id = this.S().id; for (const k in this.gates) { this.gates[k].visible = false; this.kinds[k].count = 0; } this.mesh = this.gates[id]; this.canes = this.kinds[id]; this.shows = []; this.count = 0; this.dress(); feriaBase.reset.call(this); },
   enter() { feriaBase.enter.call(this); if (this.S().id === 'feria') { this.count = 4; this.countT = .5; } },
   /* un fuego artificial: chispas que se abren y caen */
