@@ -43,7 +43,7 @@ const Mech = {
   /* 0 · Nenúfares: cada uno te lanza justo hasta el siguiente */
   lirios(a, L, v) {
     const VY = 16.4, hop = v * (2 * VY / GRAV + .16); let l = 0;
-    for (let i = 0; i < 6; i++) { const d = a + 8 + i * hop; this.put('lirio', l, d); this.total++; const n = l === 0 ? pick([-1, 1]) : pick([0, 0, l]); for (let k = 1; k < 8; k++) { const t = k / 8 * 2 * VY / GRAV; coins.push({ x: lerp(l, n, smooth(k / 6)) * LANE, y: .75 + VY * t - GRAV * t * t / 2, d: d + v * t, f: 0 }); } if (i < 5) for (const q of [-1, 0, 1]) if (q !== l && q !== n && Math.random() < .7) addObs('low2', q, d + hop * .62); l = n; }
+    for (let i = 0; i < 6; i++) { const d = a + 8 + i * hop; this.put('lirio', l, d); this.total++; const n = l === 0 ? pick([-1, 1]) : pick([0, 0, l]); const T0 = i < 5 ? hop / v : 2 * VY / GRAV, V0 = GRAV * T0 / 2; for (let k = 1; k < 8; k++) { const t = k / 8 * T0; coins.push({ x: lerp(l, n, smooth(clamp((k - 1) / 2.5, 0, 1))) * LANE, y: .75 + V0 * t - GRAV * t * t / 2, d: d + v * t, f: 0, arc0: d }); } if (i < 5) for (const q of [-1, 0, 1]) if (q !== l && q !== n && Math.random() < .7) addObs('low2', q, d + hop * .62); l = n; }
   },
   /* 1 · Reparto: tres paquetes, tres buzones mezclados */
   reparto(a, L, v) {
@@ -92,6 +92,8 @@ const Mech = {
 
   prize(n, text) { stats.coins += n; G.score += 600 * baseMult(); Sound.play('mission'); toast(text); hint(`+${n} flores`); parts.burst(P.x, P.y + 1, -1, C_PARTY, 30, 7, .14, .9); },
   after(t) { return this.things.filter(o => o.id === t.id && !o.hit && o.d > t.d + 2).sort((p, q) => p.d - q.d)[0]; },
+  /* las flores de este salto se acomodan a tu vuelo real, que depende de la velocidad que lleves */
+  fitCoins(d0) { const a = coins.filter(c => c.arc0 === d0), T = 2 * P.vy / GRAV; a.forEach((c, k) => { const t = (k + 1) / (a.length + 1) * T; c.d = G.dist + G.speed * t; c.y = .75 + P.vy * t - GRAV * t * t / 2; }); },
   jumpLaunch(vy) { Object.assign(P, { vy, ground: false, slide: 0, queued: 0, flip: false }); lotl.flip = 0; },
   /* Trucos de snowboard: devuelve true si la tecla se usó para un truco */
   doTrick(a) {
@@ -109,7 +111,7 @@ const Mech = {
     const py = P.y + .75;
     for (const t of this.things) {
       if (t.hit) continue; const r = t.d - G.dist, on = Math.abs(P.x - t.lane * LANE) < 1.2;
-      if (t.id === 'lirio') { if (Math.abs(r) < .9 && on && P.y < .9 && P.vy <= 0) { t.hit = true; t.pop = 1; this.done++; const nx = this.after(t); this.jumpLaunch(nx ? clamp(GRAV * (nx.d - G.dist) / G.speed / 2, 9, 24) : 16.4); Sound.play('jump'); Sound.play('coin'); splash(14); for (const q of [3, 5, 7.5]) FX.wave(t.lane * LANE, .12, t.d, q === 5 ? PNK : YEL, q, .35 + q * .08); parts.burst(t.lane * LANE, .4, -r, [U.uFoam.value, C_PARTY[0]], 26, 8, .12, .8); if (this.done === this.total) this.prize(30, '¡Salto perfecto!'); } }
+      if (t.id === 'lirio') { if (Math.abs(r) < .9 && on && P.y < .9 && P.vy <= 0) { t.hit = true; t.pop = 1; this.done++; const nx = this.after(t); this.jumpLaunch(nx ? clamp(GRAV * (nx.d - G.dist) / G.speed / 2, 9, 24) : 16.4); this.fitCoins(t.d); Sound.play('jump'); Sound.play('coin'); splash(14); for (const q of [3, 5, 7.5]) FX.wave(t.lane * LANE, .12, t.d, q === 5 ? PNK : YEL, q, .35 + q * .08); parts.burst(t.lane * LANE, .4, -r, [U.uFoam.value, C_PARTY[0]], 26, 8, .12, .8); if (this.done === this.total) this.prize(30, '¡Salto perfecto!'); } }
       else if (t.id.startsWith('paquete')) { if (Math.abs(r) < .9 && on && P.y < 1.6) { for (const o of this.things) if (o.round === t.round && o.id.startsWith('paquete')) o.hit = true; t.m.visible = false; this.carry = t.kind; if (this.carryM) Pool.put(this.carryM); this.carryM = Pool.get('o:paquete' + t.kind); Sound.play('letter'); FX.wave(t.lane * LANE, 1.1, t.d, PC[t.kind], 4.5, .5, HALO); parts.burst(t.lane * LANE, 1.2, -r, C_PARTY, 16, 5, .11, .6); } }
       else if (t.id.startsWith('buzon')) { if (r < .2) { t.hit = true; if (on && Math.abs(P.x - t.lane * LANE) < 1.25 && this.carry >= 0) { const ok = this.carry === t.kind; this.carry = -1; if (this.carryM) { Pool.put(this.carryM); this.carryM = null; } if (ok) { this.done++; stats.coins += 15; G.score += 300 * mult(); toast('¡Entregado! +15'); Sound.play('mission'); parts.burst(t.lane * LANE, 3, 0, C_PARTY, 40, 8, .16, 1); for (const q of [5, 8]) FX.wave(t.lane * LANE, 2.4, t.d + 1, PC[t.kind], q, .7, HALO); if (this.done === this.total) this.prize(40, '¡Cartero estrella!'); } else { Sound.play('no'); hint('Ese no era su buzón'); } } } }
       else if (t.id === 'farolApagado') { if (Math.abs(r) < 1 && on && Math.abs(py - t.y) < 1.35) { t.hit = true; this.done++; Pool.put(t.m); t.m = Pool.get('o:farolVivo'); t.m.position.set(t.lane * LANE, t.y, -t.d); t.rise = true; Sound.play('coin'); Sound.play('letter'); stats.coins += 1; G.score += 60 * mult(); parts.burst(t.lane * LANE, t.y, -r, C_GOLD, 18, 5, .1, .7); FX.wave(t.lane * LANE, t.y, t.d, ORA, 4.5, .55, HALO); FX.wave(t.lane * LANE, .1, t.d, YEL, 7, .8); if (this.done === this.total) this.release(); if (this.done === this.total) this.prize(50, '¡Todo encendido!'); } }

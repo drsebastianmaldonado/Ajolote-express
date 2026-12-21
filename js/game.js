@@ -343,7 +343,7 @@ function step(dt) {
     if (P.ground && P.queued > 0) jump();
   }
   if (!P.ground) {
-    P.vy -= GRAV * Space.g() * (P.vy < 0 && P.vy > -20 && boardOn('planea') ? .5 : 1) * dt; P.y += P.vy * dt; // la mantarraya planea al caer, salvo que bajes de golpe
+    P.vy -= GRAV * Space.g() * (P.vy < 0 && P.vy > -20 && boardOn('planea') && !Mech.active() ? .5 : 1) * dt; P.y += P.vy * dt; // la mantarraya planea al caer, salvo que bajes de golpe
     // sobre una rampa se aterriza también subiendo: la rampa te recoge en vez de dejarte atravesarla
     const onRamp = g > .01 && g < BARGE_H || P.y < g - .05;
     if (P.y <= g && (P.vy <= 0 || onRamp)) { P.y = g; P.ground = true; P.vy = 0; P.land = .12; if (g < .2) { splash(9); Sound.play('land'); } else Sound.play('roof'); if (P.queued > 0) jump(); }
