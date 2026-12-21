@@ -34,7 +34,7 @@ const G = { state: 'menu', t: 0, dist: 0, speed: START_V, time: 0, score: 0, cam
 const P = { lane: 0, x: 0, y: 0, vy: 0, ground: true, slide: 0, grace: 0, chase: 0, stumble: 0, flying: false, air: false, row: 0, shield: 0, hits: 0, turbo: 0, queued: 0, flip: false, land: 0, down: 0 };
 const stats = { coins: 0, jumps: 0, slides: 0, dist: 0, roof: 0, powers: 0, score: 0, letters: 0, bosses: 0 };
 const timers = { iman: 0, doble: 0, papalote: 0, ranas: 0, reloj: 0, burbuja: 0 };
-const boardOn = p => P.shield > 0 && Board.def.perk === p;
+const boardHas = p => [].concat(Board.def.perk || []).includes(p), boardOn = p => P.shield > 0 && boardHas(p);
 const mult = () => baseMult() * (timers.doble > 0 ? 2 : 1) * (boardOn('doble') ? 2 : 1);
 const durOf = k => k === 'tabla' ? Board.def.dur : k === 'papalote' ? 6 + save.up[k] : k === 'reloj' ? 4 + save.up[k] * .8 : k === 'burbuja' ? 14 + save.up[k] * 4 : 9 + save.up[k] * 2;
 let obs = [], coins = [], items = [], scn = [], banks = [], hints = [];
@@ -284,7 +284,7 @@ function jump() {
 function useBoard() {
   if (Race.active) { Gear.use(); return; } if (G.state !== 'play' || P.shield > 0 || Rocket.busy()) return;
   if (save.bubbles < 1) { Sound.play('no'); return; }
-  save.bubbles--; P.shield = Board.def.dur; P.hits = Board.def.perk === 'doblevida' ? 1 : 0; Sound.play('power'); toast(Board.def.name); splash(16); store();
+  save.bubbles--; P.shield = Board.def.dur; P.hits = boardHas('doblevida') ? 1 : 0; Sound.play('power'); toast(Board.def.name); splash(16); store();
 }
 function splash(n, wave = true) {
   if (Mech.flip > .3 || Mech.snow()) return;
@@ -343,7 +343,7 @@ function step(dt) {
     if (P.ground && P.queued > 0) jump();
   }
   if (!P.ground) {
-    P.vy -= GRAV * Space.g() * dt; P.y += P.vy * dt;
+    P.vy -= GRAV * Space.g() * (P.vy < 0 && P.vy > -20 && boardOn('planea') ? .5 : 1) * dt; P.y += P.vy * dt; // la mantarraya planea al caer, salvo que bajes de golpe
     // sobre una rampa se aterriza también subiendo: la rampa te recoge en vez de dejarte atravesarla
     const onRamp = g > .01 && g < BARGE_H || P.y < g - .05;
     if (P.y <= g && (P.vy <= 0 || onRamp)) { P.y = g; P.ground = true; P.vy = 0; P.land = .12; if (g < .2) { splash(9); Sound.play('land'); } else Sound.play('roof'); if (P.queued > 0) jump(); }
@@ -366,6 +366,7 @@ function collide() {
     } else if (r < -.6 && !o.done) { o.done = true; if (ox < 1.2 && !P.flying && P.grace <= 0) Combo.add(); }
     else if (r < .55 && r > -.6 && ox < 1.2 && py < o.y1 - .06 && py + h > o.y0 && P.grace <= 0) {
       parts.burst(o.lane * LANE, .8, -r, C_WOOD, 14, 5, .16); freeObs(o); obs.splice(i, 1);
+      if (o.y1 < 3.3 && !o.proj && boardOn('rompe')) { G.score += 50 * mult(); G.shake = .16; Sound.play('pop'); Combo.add(); return; } // el tiburón se lo come
       if (ox > .8) stumble(); else crash(false);
       return;
     }
@@ -388,10 +389,10 @@ function collect(dt) {
     const c = coins[i], z = c.d - G.dist;
     if (z < -4) { coins.splice(i, 1); continue; }
     if (z > 22 || c.arc > .12) continue;
-    if (Math.abs(c.y - py) < 5 && (mag && z < 17 || z < 7 && boardOn('iman'))) c.f = 1;
+    if (Math.abs(c.y - py) < 5 && (mag && z < 17 || z < 7 && boardOn('iman') || z < 15 && boardOn('superiman'))) c.f = 1;
     if (c.f) { const k = 1 - Math.exp(-13 * dt); c.x += (P.x - c.x) * k; c.y += (py - c.y) * k; c.d += (G.dist - c.d) * k; }
     if (Math.abs(c.d - G.dist) < .95 && Math.abs(c.x - P.x) < 1 && Math.abs(c.y - py) < 1.15) {
-      coins.splice(i, 1); if (c.k) { Xmas.take(c); continue; } stats.coins += boardOn('flores') ? 2 : 1; G.score += 5 * mult(); Sound.play('coin'); parts.burst(c.x, c.y, -.2, C_GOLD, 5, 2.6, .07, .4); replay($('h-coins'), 'pop');
+      coins.splice(i, 1); if (c.k) { Xmas.take(c); continue; } stats.coins += boardOn('flores') ? 2 : 1; G.score += (boardOn('rock') ? 30 : 5) * mult(); Sound.play('coin'); parts.burst(c.x, c.y, -.2, C_GOLD, 5, 2.6, .07, .4); replay($('h-coins'), 'pop');
     }
   }
   for (let i = items.length - 1; i >= 0; i--) {
