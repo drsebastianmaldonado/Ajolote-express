@@ -54,7 +54,14 @@ const Logros = {
   init() { if (!save.tot.dist && save.runs > 0) save.tot.dist = save.bestDist; if (!save.cobrados) { save.cobrados = { ...save.logros }; store(); } this.check(); }, // lo ganado antes de esta versión ya se había cobrado solo
   /* premio que espera en un logro: los niveles ganados que todavía no se reclamaron */
   owed(l) { const has = Math.min(l.lv.length, save.logros[l.id] || 0); let p = 0; for (let i = (save.cobrados || {})[l.id] || 0; i < has; i++) p += this.pay(l, i); return p; },
-  pending() { return LOGROS.reduce((a, l) => a + (this.owed(l) ? 1 : 0), 0); },
+  pending() { return LOGROS.reduce((a, l) => a + (this.owed(l) ? 1 : 0), this.canFinal() ? 1 : 0); },
+  /* premio final por completarlos todos: no cuentan los de temporada, que solo se pueden hacer en su fecha */
+  FINAL: { coins: 30000, skin: 'prisma' },
+  goals: () => LOGROS.filter(l => !['navidad', 'feria'].includes(l.id)),
+  done() { return this.goals().filter(l => (save.logros[l.id] || 0) >= l.lv.length).length; },
+  canFinal() { return !save.logroFinal && this.done() >= this.goals().length; },
+  claimFinal() { if (!this.canFinal()) return; const f = this.FINAL; save.logroFinal = true; save.coins += f.coins; if (!save.skins.includes(f.skin)) save.skins.push(f.skin); save.skin = f.skin; wear(f.skin); store(); Sound.play('mission'); Sound.play('power'); parts.burst(0, 1.4, 0, C_PARTY, 90, 8); this.draw(); const m = $('l-msg'); m.textContent = `¡Completaste todos los logros! Ganaste ${fmt(f.coins)} flores y a ${skinOf(f.skin).name}`; replay(m, 'pop'); },
+  drawFinal() { const n = this.done(), t = this.goals().length, got = !!save.logroFinal, can = this.canFinal(), f = this.FINAL; $('l-final').className = got ? 'ok' : can ? 'listo' : ''; $('l-final').innerHTML = `${fig('s:' + f.skin, skinOf(f.skin).skin)}<div><b>${got ? '¡Todo completo!' : 'Completa todos los logros'}</b><small>${skinOf(f.skin).name} y ${icon('flor')}${fmt(f.coins)}</small>${got || can ? '' : `<i><u style="transform:scaleX(${(n / t).toFixed(3)})"></u></i>`}</div>${got ? icon('ok') : can ? '<button class="main" data-final>Reclamar</button>' : `<span>${n}/${t}</span>`}`; },
   claim(id) { const list = id ? LOGROS.filter(l => l.id === id) : LOGROS; let p = 0; save.cobrados = save.cobrados || {}; for (const l of list) { const n = this.owed(l); if (!n) continue; p += n; save.cobrados[l.id] = Math.min(l.lv.length, save.logros[l.id] || 0); } if (!p) return; save.coins += p; store(); Sound.play('buy'); Sound.play('coin'); this.draw(); const m = $('l-msg'); m.innerHTML = `¡Cobraste ${icon('flor')}${fmt(p)}! Ahora tienes ${fmt(save.coins)} flores`; replay(m, 'pop'); }, // quien ya jugaba conserva lo que se puede saber
   start() { this.live = true; this.near = 0; this.news = []; },
   /* al terminar la carrera, sus números pasan a los totales una sola vez */
@@ -73,7 +80,7 @@ const Logros = {
   },
   draw() {
     this.queue = []; this.busy = 0; $('medalla').classList.remove('va'); // aquí ya se ven todos
-    const n = this.count(), w = this.pending(), tot = LOGROS.reduce((a, l) => a + this.owed(l), 0); $('l-num').textContent = `${n} de ${this.all} medallas`; $('l-todo').hidden = w < 2; $('l-todo').innerHTML = `Reclamar todo ${icon('flor')}${fmt(tot)}`; $('l-msg').textContent = w ? 'Toca Reclamar para cobrar tus flores' : ''; $('l-barra').style.transform = `scaleX(${n / this.all})`; save.logroNuevo = false; store();
+    const n = this.count(), w = LOGROS.reduce((a, l) => a + (this.owed(l) ? 1 : 0), 0), tot = LOGROS.reduce((a, l) => a + this.owed(l), 0); $('l-num').textContent = `${n} de ${this.all} medallas`; $('l-todo').hidden = w < 2; $('l-todo').innerHTML = `Reclamar todo ${icon('flor')}${fmt(tot)}`; $('l-msg').textContent = w ? 'Toca Reclamar para cobrar tus flores' : ''; $('l-barra').style.transform = `scaleX(${n / this.all})`; save.logroNuevo = false; store(); this.drawFinal();
     $('l-list').innerHTML = LOGROS.map(l => { const has = Math.min(l.lv.length, save.logros[l.id] || 0), full = has >= l.lv.length, goal = l.lv[Math.min(has, l.lv.length - 1)], v = full ? goal : Math.min(goal, Math.floor(l.val())); const due = this.owed(l); return `<li class="${full && !due ? 'ok' : ''}${due ? ' cobrar' : ''}"><svg class="${this.medal(l, has)}" aria-hidden="true"><use href="#i-medalla"/></svg><div><b>${l.secret && !full ? 'Logro secreto' : l.name}</b><small>${l.secret && !full ? l.secret : l.text(goal)}</small>${full ? '' : `<i><u style="transform:scaleX(${(v / goal).toFixed(3)})"></u></i>`}</div>${due ? `<button class="main reclamar" data-claim="${l.id}">Reclamar ${icon('flor')}${fmt(due)}</button>` : `<span>${full ? 'Completo' : `${icon('flor')}${this.pay(l, has)}${goal > 1 ? `<small>${fmt(v)}/${fmt(goal)}</small>` : ''}`}</span>`}</li>`; }).join('');
   }
 };
@@ -88,3 +95,4 @@ document.getElementById('l-todo').addEventListener('click', () => { Sound.init()
   Boss.close = function () { Logros.near++; close.call(this); }; }
 { const end = Events.end; Events.end = function () { const id = this.id, over = this.left <= 0; if (over && (id === 'patos' || id === 'rival' && this.mine > this.theirs)) { const k = id === 'rival' ? 'rayo' : id; stats[k] = (stats[k] || 0) + 1; } end.call(this); }; }
 { const enter = Xmas.enter; Xmas.enter = function () { const k = this.S().id === 'feria' ? 'feria' : 'villa'; stats[k] = (stats[k] || 0) + 1; enter.call(this); }; }
+document.addEventListener('click', e => { if (e.target.closest('[data-final]')) { Sound.init(); Logros.claimFinal(); } });
