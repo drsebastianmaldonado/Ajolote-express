@@ -8,7 +8,7 @@ const LOGROS = [
   { id: 'flores', name: 'Ramo enorme', text: n => `Junta ${fmt(n)} flores corriendo`, lv: [500, 5000, 25000], val: () => tot('coins') },
   { id: 'saltos', name: 'Patas de resorte', text: n => `Salta ${fmt(n)} veces`, lv: [100, 1000, 3000], val: () => tot('jumps') },
   { id: 'agachadas', name: 'Panza al agua', text: n => `Deslízate ${fmt(n)} veces`, lv: [50, 500, 2500], val: () => tot('slides') },
-  { id: 'poderes', name: 'Bien equipado', text: n => `Usa ${fmt(n)} potenciadores`, lv: [10, 75, 300], val: () => tot('powers') },
+  { id: 'poderes', name: 'Bien equipado', text: n => `Usa ${fmt(n)} potenciadores`, lv: [10, 75, 150], val: () => tot('powers') },
   { id: 'carreras', name: 'Otra vuelta más', text: n => `Juega ${fmt(n)} carreras`, lv: [10, 50, 200], val: () => save.runs },
   { id: 'jefes', name: 'Domador de jefes', text: n => n === 1 ? 'Gana una pelea contra un jefe' : `Gana ${n} peleas contra jefes`, lv: [1, 10, 40], val: () => tot('bosses') },
   { id: 'pueblo', name: 'Arquitecto', text: n => n === 1 ? 'Termina una construcción del pueblo' : `Termina ${n} construcciones del pueblo`, lv: [1, 3, 9], val: () => Town.finished() },
