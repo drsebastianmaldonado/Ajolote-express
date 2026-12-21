@@ -1,8 +1,8 @@
 'use strict';
 /* Menú principal tipo sala de juego, tienda con fotos y detalles comunes de todas las ventanas.
    Las fotos (img/figuras.webp e img/mundos.jpg) se sacaron con los modelos del propio juego. */
-const FIG = 's:lotl s:jade s:piloto s:ambar s:noche s:copito s:brasa s:nochebuena s:duende s:jengibre s:gala s:confeti s:cohete s:duna s:neon s:cosmo s:chef s:gol s:ninja s:tigre s:panda s:abeja s:heroe s:pirata s:mago s:dragon s:robot s:rey s:dorado b:ola b:nenufar b:totopo b:pluma b:cocuyo b:glaciar b:magma b:trineo b:caramelo b:cohetazo b:disco b:sandia b:patineta b:guitarra b:manta b:alebrije b:tiburon b:ovni b:aurea p:iman p:doble p:papalote p:ranas p:reloj p:burbuja p:carta p:combustible'.split(' ');
-const fig = (key, c = '#fff') => { const i = FIG.indexOf(key); return i < 0 ? `<i class="fig" style="background:radial-gradient(circle,${c} 45%,transparent 47%)"></i>` : `<i class="fig" style="background-position:${(i % 8 / 7 * 100).toFixed(2)}% ${((i / 8 | 0) / 6 * 100).toFixed(2)}%"></i>`; };
+const FIG = 's:lotl s:jade s:piloto s:ambar s:noche s:copito s:brasa s:nochebuena s:duende s:jengibre s:gala s:confeti s:cohete s:duna s:neon s:cosmo s:chef s:gol s:ninja s:tigre s:panda s:abeja s:heroe s:pirata s:mago s:dragon s:robot s:rey s:dorado s:muneco s:reno s:arbolito s:vaquero s:dj s:conde s:unicornio b:ola b:nenufar b:totopo b:pluma b:cocuyo b:glaciar b:magma b:trineo b:caramelo b:cohetazo b:disco b:sandia b:patineta b:guitarra b:manta b:alebrije b:tiburon b:ovni b:aurea p:iman p:doble p:papalote p:ranas p:reloj p:burbuja p:carta p:combustible'.split(' ');
+const fig = (key, c = '#fff') => { const i = FIG.indexOf(key); return i < 0 ? `<i class="fig" style="background:radial-gradient(circle,${c} 45%,transparent 47%)"></i>` : `<i class="fig" style="background-position:${(i % 8 / 7 * 100).toFixed(2)}% ${((i / 8 | 0) / 7 * 100).toFixed(2)}%"></i>`; };
 const worldPic = z => { const i = TOWN_ORDER.indexOf(z); return i < 0 ? '' : `url(img/mundos.jpg) ${i % 3 * 50}% ${(i / 3 | 0) * 50}%/300% 300%`; };
 { const art = Album.art; Album.art = function (z) { return worldPic(z) || art.call(this, z); }; }
 
