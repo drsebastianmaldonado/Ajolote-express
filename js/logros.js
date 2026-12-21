@@ -10,7 +10,7 @@ const LOGROS = [
   { id: 'agachadas', name: 'Panza al agua', text: n => `Deslízate ${fmt(n)} veces`, lv: [50, 500, 2500], val: () => tot('slides') },
   { id: 'poderes', name: 'Bien equipado', text: n => `Usa ${fmt(n)} potenciadores`, lv: [10, 75, 150], val: () => tot('powers') },
   { id: 'carreras', name: 'Otra vuelta más', text: n => `Juega ${fmt(n)} carreras`, lv: [10, 50, 200], val: () => save.runs },
-  { id: 'jefes', name: 'Domador de jefes', text: n => n === 1 ? 'Gana una pelea contra un jefe' : `Gana ${n} peleas contra jefes`, lv: [1, 10, 40], val: () => tot('bosses') },
+  { id: 'jefes', name: 'Domador de jefes', text: n => n === 1 ? 'Gana una pelea contra un jefe' : `Gana ${n} peleas contra jefes`, lv: [1, 10, 20], val: () => tot('bosses') },
   { id: 'pueblo', name: 'Arquitecto', text: n => n === 1 ? 'Termina una construcción del pueblo' : `Termina ${n} construcciones del pueblo`, lv: [1, 3, 9], val: () => Town.finished() },
   { id: 'amigos', name: 'Gran familia', text: n => `Ten ${n} ajolotes`, lv: [3, 6, 10], val: () => save.skins.length },
   { id: 'caminos', name: 'Por el lado difícil', text: n => n === 1 ? 'Termina un camino difícil' : `Termina ${n} caminos difíciles`, lv: [1, 10, 40], val: () => tot('dificil') },
