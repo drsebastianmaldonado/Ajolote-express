@@ -60,7 +60,7 @@ class Racer {
   }
 }
 const Race = {
-  active: false, V: 25, LEN: 1500, t: 0, hold: 0, said: 0, boost: 0, slow: 0, pads: [], bots: [], looks: {}, nextPad: 0, place: 1, hits: 0, gates: null, over: false, making: [], seed: '', online: false, ranked: false, showT: 0,
+  active: false, V: 25, LEN: 1500, t: 0, hold: 0, said: 0, boost: 0, slow: 0, pads: [], bots: [], looks: {}, nextPad: 0, place: 1, hits: 0, gates: null, over: false, making: [], seed: '', online: false, ranked: false, showT: 0, quitT: -1e9,
   intro() {  const r = save.race; $('c-mejor').textContent = r.best ? clock(r.best) : 'Sin tiempo'; $('c-ganadas').textContent = fmt(r.wins); $('c-corridas').textContent = fmt(r.runs); },
   play({ seed = Math.random().toString(36).slice(2, 10), online = false, ranked = false, rivals = null } = {}) { this.stop(online); Daily.stop(); Object.assign(this, { active: true, seed, online, ranked, rivals }); if (ranked) Rank.begin(); Daily.rT = Daily.rng('pista' + seed); Daily.rR = Daily.rng('mapa' + seed); G.state = 'over'; startRun(); if (online) { P.lane = [-1, 0, 1, 0][Online.slot]; P.x = P.lane * LANE; G.dist = 0; } G.best0 = 0; G.letterD = G.powerD = 1e9; $('toast').classList.remove('go'); $('hint').classList.remove('go'); },
   /* después de reiniciar el mundo y antes de generar la pista */
@@ -70,8 +70,13 @@ const Race = {
     if (this.online) { this.making = []; this.bots = Online.grid(); this.making = []; $('h-carrera').hidden = false; this.strip(); return; }
     this.making = []; const s = shuffle(SKINS.filter(k => k.id !== save.skin && !k.season && !k.canes && !k.shine && !k.rank && !k.pase)).slice(0, 3), n = shuffle(BOT_NAMES.slice()); this.bots = this.rivals ? this.rivals.map((q, i) => new Racer(q.skin, q.name, i)) : s.map((k, i) => new Racer(k, n[i], i)); this.making = []; P.lane = 0; $('h-carrera').hidden = false; this.strip();
   },
-  stop(keep) { if (!keep) Online.leave(); this.online = false; for (const b of this.bots) b.free(); this.bots = []; this.pads.forEach(p => Pool.put(p.m)); this.pads = []; this.active = false; if (this.ranked && !this.over) Rank.quit(); this.ranked = false; Gear.clear(); this.hold = 0; this.boost = 0; if (this.gates) this.gates.forEach(m => { m.visible = false; }); $('h-carrera').hidden = true; $('despega').className = ''; },
-  strip() { const css = c => `<i style="background:${c}"></i>`; $('c-pista').innerHTML = this.bots.map(b => css(b.skin.skin)).join('') + '<i class="yo"></i>'; },
+  stop(keep) { if (!keep) Online.leave(); this.online = false; for (const b of this.bots) b.free(); this.bots = []; this.pads.forEach(p => Pool.put(p.m)); this.pads = []; this.active = false; if (this.ranked && !this.over) Rank.quit(); this.ranked = false; Gear.clear(); this.hold = 0; this.boost = 0; if (this.gates) this.gates.forEach(m => { m.visible = false; }); this.bar(); $('h-carrera').hidden = true; $('despega').className = ''; },
+  /* mientras la pestaña estuvo escondida la carrera siguió: el reloj y los bots avanzan, tú no */
+  missed(s) { if (!this.active || !this.ranked || this.online || this.over || G.state !== 'play') return; const h = Math.min(Math.max(0, this.hold), s); this.hold -= h; s -= h; const v0 = this.V * Math.min(1.12, 1 + this.t * .0022), t = this.t; this.t += s; for (const b of this.bots) { if (b.done) continue; const v = v0 * b.skill, need = (this.LEN - b.d) / v; b.d += v * s; if (need <= s) b.done = t + need; } },
+  /* abandonar pide dos toques y cuenta como llegar último */
+  giveUp() { if (!this.active || !this.ranked || this.over || G.state !== 'play') return; const n = performance.now(); if (!(n - this.quitT < 3000)) { this.quitT = n; hint('Toca otra vez para abandonar: cuenta como llegar último'); return; } this.quitT = -1e9; const a = Rank.cups(); toMenu(); const lost = a - Rank.cups(); Menu.say(lost ? `Abandonaste: perdiste ${lost} copas` : 'Abandonaste la carrera'); },
+  bar() { const r = this.active && this.ranked; $('b-pausa').hidden = r; $('b-rendir').hidden = !r; },
+  strip() { this.bar(); const css = c => `<i style="background:${c}"></i>`; $('c-pista').innerHTML = this.bots.map(b => css(b.skin.skin)).join('') + '<i class="yo"></i>'; },
   /* el reloj sigue para los que todavía no llegaron */
   now() { return this.online ? (performance.now() - Online.go) / 1000 : this.t + (this.over ? this.after : 0); },
   /* qué tan duros son los bots, de 0 a 1: en el competitivo según tus copas, en práctica según lo que ya ganaste */

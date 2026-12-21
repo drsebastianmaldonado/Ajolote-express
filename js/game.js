@@ -294,7 +294,7 @@ function splash(n, wave = true) {
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', Space: 'up', ArrowDown: 'down', KeyS: 'down', KeyB: 'board', ShiftLeft: 'board' };
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' && e.code !== 'Escape') return; // escribiendo un nombre o un código
-  if (e.code === 'Escape' || e.code === 'KeyP') { if (G.state === 'play') pause(); else if (G.state === 'pause') resume(); else if (G.state === 'menu') DO.back(); return; }
+  if (e.code === 'Escape' || e.code === 'KeyP') { if (G.state === 'play') { if (Race.ranked) hint('En el competitivo no se puede pausar'); pause(); } else if (G.state === 'pause') resume(); else if (G.state === 'menu') DO.back(); return; }
   const a = KEYS[e.code];
   if (a && G.state === 'play') { e.preventDefault(); if (!e.repeat) act(a); }
 });
@@ -612,7 +612,7 @@ $('shop').addEventListener('click', e => {
   } else if (u) { if (pay(upCost(u))) save.up[u]++; } else if (pay(300)) save.bubbles++;
   store(); shopDraw();
 });
-function pause() { if (G.state !== 'play') return; G.state = 'pause'; Sound.setMusic(.2); show('pausa'); Pause.start(); }
+function pause() { if (G.state !== 'play' || Race.ranked) return; /* el competitivo no se pausa, ni al cambiar de pestaña */ G.state = 'pause'; Sound.setMusic(.2); show('pausa'); Pause.start(); }
 function resume() { if (G.state !== 'pause' || Upright.sideways() || Pause.count > 0) return; Pause.leave(); }
 function goOn() { G.state = 'play'; show('hud'); hud(true); Sound.setMusic(.5); }
 function toMenu() {
@@ -634,7 +634,7 @@ function loadGame(text) {
   store(); Town.migrate(); Logros.live = false; Logros.queue = []; Logros.init(); BOARDS.forEach(b => Board.pick(b.id)); Board.pick(save.board); tab = 'ajolotes'; toMenu();
 }
 const DO = {
-  foto() { Pause.photo(); }, ruleta() { Wheel.won = null; show('ruleta'); }, girar() { Wheel.spin(); }, rangos() { show('rangos'); }, tirar() { Gear.use(); }, skins() { tab = 'ajolotes'; DO.shop(); }, boards() { tab = 'tablas'; DO.shop(); }, season() { tab = 'navidad'; DO.shop(); }, skinprev() { Menu.swap(-1); }, skinnext() { Menu.swap(1); }, openbox() { Caja.tap(); }, boxes() { if (G.state !== 'menu') toMenu(); Caja.open(() => toMenu()); }, rerun() { if (G.state !== 'pause') return; Pause.stop(); finish(true); DO.again(); },
+  foto() { Pause.photo(); }, ruleta() { Wheel.won = null; show('ruleta'); }, girar() { Wheel.spin(); }, rangos() { show('rangos'); }, tirar() { Gear.use(); }, rendir() { Race.giveUp(); }, skins() { tab = 'ajolotes'; DO.shop(); }, boards() { tab = 'tablas'; DO.shop(); }, season() { tab = 'navidad'; DO.shop(); }, skinprev() { Menu.swap(-1); }, skinnext() { Menu.swap(1); }, openbox() { Caja.tap(); }, boxes() { if (G.state !== 'menu') toMenu(); Caja.open(() => toMenu()); }, rerun() { if (G.state !== 'pause') return; Pause.stop(); finish(true); DO.again(); },
   askreset() { show('reinicio'); },
   reset() { try { localStorage.setItem(BACKUP_KEY, JSON.stringify(save)); } catch (e) { /* sin almacenamiento */ } loadGame(FRESH); },
   restore() { const old = backup(); if (!old) return; try { localStorage.removeItem(BACKUP_KEY); } catch (e) { /* sin almacenamiento */ } loadGame(old); },
@@ -653,7 +653,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-do],[data-tab]'); if (!b) return; Sound.init();
   if (!['play', 'again', 'dailygo', 'racego', 'bots'].includes(b.dataset.do)) Sound.play('click');
   if (G.state === 'menu' && !Sound.level) Sound.setMusic(.28);
-  if (b.dataset.tab) { tab = b.dataset.tab; $('s-msg').textContent = ''; wear(save.skin); Board.pick(save.board); for (const k in Shop.sel) Shop.sel[k] = ''; shopDraw(); } else { DO[b.dataset.do](); if (['board', 'tirar'].includes(b.dataset.do)) b.blur(); }
+  if (b.dataset.tab) { tab = b.dataset.tab; $('s-msg').textContent = ''; wear(save.skin); Board.pick(save.board); for (const k in Shop.sel) Shop.sel[k] = ''; shopDraw(); } else { DO[b.dataset.do](); if (['board', 'tirar', 'rendir'].includes(b.dataset.do)) b.blur(); }
 });
 $('a-list').addEventListener('click', e => { const b = e.target.closest('[data-world]'); if (!b || b.disabled) return; save.world = +b.dataset.world; store(); Sound.play('click'); resetWorld(); Album.draw(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); Sound.sleep(document.hidden); });
@@ -671,7 +671,7 @@ canvas.addEventListener('webglcontextrestored', () => setTimeout(refit, 50));
 let last = 0, slow = 0, frames = 0;
 function frame(t) {
   requestAnimationFrame(frame);
-  const real = (t - last) / 1000; last = t; if (real > .5 || real <= 0) return;
+  const real = (t - last) / 1000; last = t; if (real > .5 || real <= 0) { if (real > .5) Race.missed(real); return; }
   if (G.state !== 'pause') update(Math.min(real, .05)); else Pause.draw(Math.min(real, .05));
   if (++frames > 90 && real < .2) { // si el equipo va lento, baja la resolución y luego las sombras
     slow = lerp(slow, real, .03);
