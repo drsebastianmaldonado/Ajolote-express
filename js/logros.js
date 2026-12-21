@@ -37,7 +37,7 @@ const LOGROS = [
   { id: 'cajas', name: 'Manos curiosas', text: n => n === 1 ? 'Abre una caja sorpresa' : `Abre ${n} cajas sorpresa`, lv: [1, 10, 50], val: () => save.tot.cajas || 0 },
   { id: 'podio', name: 'Rey de la pista', text: n => n === 1 ? 'Gana una carrera contrarreloj' : `Gana ${n} carreras contrarreloj`, lv: [1, 10, 40], val: () => save.race.wins },
   { id: 'rango', name: 'Camino a la cima', text: n => `Llega al rango ${RANKS[n].n} en el competitivo`, lv: [1, 2, 4], val: () => save.race.top || 0 },
-  { id: 'mina', name: 'Minero veloz', text: n => n === 1 ? 'Termina un viaje en carrito de mina' : `Termina ${n} viajes en carrito de mina`, lv: [1, 5, 20], val: () => tot('mina') },
+  { id: 'mina', name: 'Minero veloz', text: n => n === 1 ? 'Termina un viaje en carrito de mina' : `Termina ${n} viajes en carrito de mina`, lv: [1, 5, 10], val: () => tot('mina') },
   { id: 'online', name: 'Cartero del mundo', text: n => n === 1 ? 'Corre una carrera online contra otra persona' : `Corre ${n} carreras online`, lv: [1, 10, 50], val: () => save.tot.online || 0 },
   { id: 'cosquillas', name: 'Ataque de cosquillas', text: n => `Toca ${n} veces a tu ajolote en el menú`, lv: [100], pay: 300, secret: 'A alguien del menú le gustan las cosquillas…', val: () => save.tot.toques || 0 },
   { id: 'navidad', name: 'Espíritu navideño', text: () => 'Cruza el portal a Villa Navidad (en diciembre)', lv: [1], val: () => tot('villa') },
