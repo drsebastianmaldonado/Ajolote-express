@@ -68,24 +68,34 @@ const Sound = {
     this.buses.forEach((b, i) => { b.gain.cancelScheduledValues(t); b.gain.setTargetAtTime(i === z ? this.MIX[i] : 0, t, fast ? .12 : .7); });
   },
 
-  /* Tema propio: 8 compases en 16avos. Números = grados de la escala, '.' = silencio. */
+  /* Dos canciones propias en 16avos, una para el menú y otra para las partidas. Números = grados de la escala, '.' = silencio.
+     Cada parte tiene 8 compases con sus acordes; voz: 1 = entra la segunda voz. Las toca la orquesta del mapa, así que cambian de instrumentos con el lugar. */
   scale: [0, 2, 4, 7, 9, 12, 14, 16, 19, 21],
-  chords: [0, 0, 5, 5, 9, 9, 7, 7],
-  melody: ['4..5..7.5..4.2..', '3..4..5.....2.1.', '5..5.6..7.6.5...', '4.2.4..5........', '7..6..5.4..5..2.', '3.4.3..1....1.2.', '4..4..2.5..4..6.', '7..5.6..4.......'],
+  SONGS: (() => {
+    const calma = { c: [0, 0, 5, 5, 9, 9, 7, 7], m: ['4..5..7.5..4.2..', '3..4..5.....2.1.', '5..5.6..7.6.5...', '4.2.4..5........', '7..6..5.4..5..2.', '3.4.3..1....1.2.', '4..4..2.5..4..6.', '7..5.6..4.......'] };
+    // partida: arranca con un llamado que salta de a tres, y el estribillo sube y sostiene
+    const A = ['5..7..8.7.5.7...', '6..8..6.3.....3.', '4..5..9.8.7.5...', '7..5..3.5.......', '4.45..9.9.8.7.5.', '7..8..7.5.3.....'], tema = { c: [0, 7, 5, 0, 5, 0, 7, 7], m: [...A, '1.13..6.6.3.6.8.', '8..6..3...1.3.6.'] }, cierre = { c: [0, 7, 5, 0, 5, 0, 7, 0], m: [...A, '6..8..6.8.9.8.6.', '5.7.8...5.......'] };
+    const coro = { c: [5, 0, 5, 0, 5, 0, 7, 7], m: ['9.....8...7.5...', '8.......7.5.3...', '4..5..4.5...7...', '8..7..5.3.......', '9.9.8...9.....8.', '7.7.5...7.....5.', '6..6..6.8..8..6.', '3.3.6.6.8.8.6.8.'] };
+    return { menu: { bpm: 112, swing: .1, parts: [{ ...calma, voz: 0 }, { ...calma, voz: 1 }] }, partida: { bpm: 122, swing: .03, parts: [{ ...tema, voz: 0 }, { ...cierre, voz: 1 }, { ...coro, voz: 1 }, { ...cierre, voz: 1 }] } };
+  })(),
+  song: 'menu',
+  /* en pausa y al terminar sigue la de la partida; al volver al menú, la del menú */
+  pickSong() { const s = typeof G === 'undefined' || G.state === 'menu' ? 'menu' : 'partida'; if (s !== this.song) { this.song = s; this.step = 0; } },
+  restart() { this.song = 'partida'; this.step = 0; },
   schedule() {
     if (!this.ctx) return;
-    const c = this.ctx, now = c.currentTime;
+    this.pickSong(); const c = this.ctx, now = c.currentTime, s = this.SONGS[this.song], n = s.parts.length * 128;
     if (this.next < now - .3) this.next = now + .05;
     while (this.next < now + .22) {
       if (this.level > 0 && this.musicOn && this.on) this.beat(this.step, this.next);
-      this.step = (this.step + 1) % 256;
-      this.next += 60 / (112 * this.rate) / 4 * (this.step % 2 ? 1.1 : .9);
+      this.step = (this.step + 1) % n;
+      this.next += 60 / (s.bpm * this.rate) / 4 * (this.step % 2 ? 1 + s.swing : 1 - s.swing);
     }
   },
   beat(n, t) {
-    const b = this.buses, i = n % 16, bar = (n / 16 | 0) % 8, line = this.melody[bar], ch = line[i];
+    const b = this.buses, S = this.SONGS[this.song], p = S.parts[n / 128 | 0], i = n % 16, bar = (n / 16 | 0) % 8, line = p.m[bar], ch = line[i];
     let len = 1; while (i + len < 16 && line[i + len] === '.') len++; // duración hasta la nota siguiente
-    const at = { i, bar, t, second: n >= 128, root: this.chords[bar], hz: s => 220 * 2 ** (s / 12), note: ch === '.' ? -1 : +ch, dur: Math.min(len, 6) * 60 / (112 * this.rate) / 4 };
+    const at = { i, bar, t, second: !!p.voz, root: p.c[bar], hz: s => 220 * 2 ** (s / 12), note: ch === '.' ? -1 : +ch, dur: Math.min(len, 6) * 60 / (S.bpm * this.rate) / 4 };
     this.ORQ[this.zone].call(this, at, b[this.zone]);
     if (this.prev >= 0 && t < this.fade) this.ORQ[this.prev].call(this, at, b[this.prev]);
   },
@@ -126,8 +136,8 @@ const Sound = {
       if (i % 2 === 0) this.hiss(t, i % 4 ? .045 : .09, { f: 6200, q: .8, vol: i % 4 ? .06 : .1, out }); if (i % 2 === 0) this.guitar(hz(root + [0, 7, 12, 16, 12, 7, 4, 7][i / 2] - 12), t, .13, out, .5);
       if (i % 8 === 0) this.tone(hz(root - 24), t, .5, { type: 'triangle', vol: .34, out });
     },
-    function ({ i, bar, t, hz, note, dur }, out) { // pelea: bajo insistente, metales cortos y tambores; tono menor
-      const r = [0, 0, 3, 3, 5, 5, 7, 6][bar], minor = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22];
+    function ({ i, bar, t, root, hz, note, dur }, out) { // pelea: bajo insistente, metales cortos y tambores; tono menor
+      const r = this.song === 'partida' ? { 0: 0, 5: -2, 7: 3 }[root] : [0, 0, 3, 3, 5, 5, 7, 6][bar], minor = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22];
       this.wind(hz(r - 24 + (i % 4 === 3 ? 12 : 0)), t, .1, { vol: .26, cut: 1100, attack: .006, depth: 0, out });
       if ([0, 3, 6, 10].includes(i)) for (const s of [0, 3, 7]) this.wind(hz(r + s), t, .13, { vol: .07, cut: 2800, attack: .012, out });
       if (note >= 0) this.wind(hz(minor[note] + 12), t, dur * .8, { type: 'square', vol: .06, cut: 2400, attack: .01, out });

@@ -153,7 +153,7 @@ Sound.MIX[10] = .95;
 Sound.ORQ[10] = function ({ i, bar, t, second, root, hz, note, dur }, out) {
   const mode = [0, 1, 4, 7, 8, 12, 13, 16, 19, 20]; // la misma melodía, con el color de las caravanas
   if (note >= 0) { const f = hz(mode[note] + 12); this.guitar(f, t, .24, out, .34); if (i % 4 === 0) this.guitar(f * 2 ** (1 / 12), t + .05, .07, out, .12); if (second) this.flute(f, t, dur * 1.05, .17, out); }
-  const r = [0, 0, 1, 1, 8, 8, 1, 0][bar]; if (i === 0 || i === 8) this.tone(hz(r - 24), t, .55, { type: 'triangle', vol: .42, out }); if (i === 0 && bar % 2 === 0) for (const s of [0, 7]) this.strings(hz(r + s - 12), t, 2.4, .02, out);
+  const r = { 0: 0, 5: 5, 7: 1, 9: 8 }[root]; if (i === 0 || i === 8) this.tone(hz(r - 24), t, .55, { type: 'triangle', vol: .42, out }); if (i === 0 && bar % 2 === 0) for (const s of [0, 7]) this.strings(hz(r + s - 12), t, 2.4, .02, out);
   if ([0, 6].includes(i)) this.drum(66, t, .62, out, .34); if ([3, 10, 12].includes(i)) { this.drum(210, t, .3, out, .09); this.hiss(t, .05, { f: 3200, vol: .2, out }); } if ([2, 5, 7, 11, 13, 14, 15].includes(i)) this.hiss(t, .035, { f: 5200 + (i % 3) * 900, q: 4, vol: .1, out });
   if (second && i % 8 === 4) for (const d of [0, .014]) this.hiss(t + d, .06, { f: 1600, q: 1.3, vol: .16, out }); if (bar % 4 === 3 && i === 12) this.bell(hz(r + 24), t, .05, out);
 };

@@ -211,7 +211,7 @@ function startRun() {
     const t = matchMedia('(pointer: coarse)').matches;
     hints = [[16, t ? 'Desliza hacia arriba para saltar' : 'Salta con ↑ o espacio'], [50, t ? 'Desliza hacia abajo para agacharte' : 'Agáchate con ↓'], [79, t ? 'Desliza a los lados para cambiar de carril' : 'Cambia de carril con ← y →'], [122, t ? 'Doble toque: súbete a tu tabla' : 'Tecla B: súbete a tu tabla']];
   }
-  save.runs++; store(); spawnTrack(); show('hud'); Sound.setMusic(.5); hud(true); Album.visit(G.zone);
+  save.runs++; store(); spawnTrack(); show('hud'); Sound.restart(); Sound.setMusic(.5); hud(true); Album.visit(G.zone);
 }
 function crash(caught) {
   if (G.state !== 'play') return;
