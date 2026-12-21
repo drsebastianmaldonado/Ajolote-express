@@ -539,7 +539,7 @@ function draw(dt, moved) {
 
 /* ---------- Interfaz ---------- */
 const icon = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const VIEWS = ['menu', 'hud', 'pausa', 'over', 'revive', 'shop', 'misiones', 'ayuda', 'cofre', 'album', 'record', 'pueblo', 'abierto', 'reinicio', 'desafio', 'logros', 'cajas', 'carrera', 'llegada', 'sala', 'amigos', 'ruleta', 'rangos', 'nombre'];
+const VIEWS = ['menu', 'hud', 'pausa', 'over', 'revive', 'shop', 'misiones', 'ayuda', 'cofre', 'album', 'record', 'pueblo', 'abierto', 'reinicio', 'desafio', 'logros', 'cajas', 'carrera', 'llegada', 'sala', 'amigos', 'ruleta', 'rangos', 'nombre', 'pase'];
 function show(v) {
   document.body.dataset.view = v; VIEWS.forEach(n => { $(n).hidden = n !== v; });
   if (v === 'menu') { Menu.draw(); }
@@ -603,11 +603,11 @@ $('shop').addEventListener('click', e => {
   const s = b.dataset.skin, u = b.dataset.up, w = b.dataset.board;
   if (s) {
     Xmas.look = 'skin'; wear(s); // se puede ver puesto aunque falten flores
-    if (!save.skins.includes(s)) { if (skinOf(s).canes ? !Xmas.pay(skinOf(s).canes) : !pay(skinOf(s).cost)) return; save.skins.push(s); }
+    if (!save.skins.includes(s)) { if (Shop.lock(skinOf(s))) { $('s-msg').textContent = Shop.lock(skinOf(s)); Sound.play('no'); return; } if (skinOf(s).canes ? !Xmas.pay(skinOf(s).canes) : !pay(skinOf(s).cost)) return; save.skins.push(s); }
     save.skin = s; $('s-msg').textContent = ''; parts.burst(0, 1, 0, C_PARTY, 24, 4);
   } else if (w) {
     Xmas.look = 'board'; Board.pick(w); // se prueba antes de comprar
-    if (!save.boards.includes(w)) { if (Board.def.canes ? !Xmas.pay(Board.def.canes) : !pay(Board.def.cost)) return; save.boards.push(w); }
+    if (!save.boards.includes(w)) { if (Shop.lock(Board.def)) { $('s-msg').textContent = Shop.lock(Board.def); Sound.play('no'); return; } if (Board.def.canes ? !Xmas.pay(Board.def.canes) : !pay(Board.def.cost)) return; save.boards.push(w); }
     save.board = w; $('s-msg').textContent = ''; splash(14); parts.burst(0, .6, 0, [lin(Board.def.c1), lin(Board.def.c2)], 24, 4);
   } else if (u) { if (pay(upCost(u))) save.up[u]++; } else if (pay(300)) save.bubbles++;
   store(); shopDraw();
@@ -643,7 +643,7 @@ const DO = {
   menu() { if (G.state === 'pause') { Pause.stop(); finish(true); } toMenu(); }, party() { G.state = 'over'; show('over'); },
   town() { if (G.state !== 'menu') toMenu(); Town.enter((Town.goal() || { z: 0 }).z); show('pueblo'); Town.ui(); }, townnext() { Town.go(1); }, townprev() { Town.go(-1); }, townbuy() { Town.buy(); }, giftwear() { save.skin = GIFT[Town.gift]; wear(save.skin); Town.guest = null; store(); Sound.play('buy'); $('n-usar').hidden = true; parts.burst(-3, 1.5, -3.5, C_PARTY, 30, 5); }, townback() { show('pueblo'); Town.ui(); }, towngo() { const z = Town.gift; Route.once = z; show('menu'); startRun(); },
   shop() { if (G.state !== 'menu') toMenu(); for (const k in Shop.sel) Shop.sel[k] = ''; show('shop'); },
-  missions() { show('misiones'); }, logros() { show('logros'); }, chest() { show('cofre'); }, openchest() { Chest.open(); }, album() { show('album'); }, help() { show('ayuda'); },
+  missions() { show('misiones'); }, pase() { Pase.open(); }, pasetodo() { Pase.take(0); }, logros() { show('logros'); }, chest() { show('cofre'); }, openchest() { Chest.open(); }, album() { show('album'); }, help() { show('ayuda'); },
   back() { $('s-msg').textContent = ''; wear(save.skin); Board.pick(save.board); show('menu'); },
   buzz() { save.buzz = save.buzz === false; store(); labels(); Buzz.do(30); }, full() { Full.flip(); },
   sound() { save.sound = !save.sound; Sound.setOn(save.sound); store(); labels(); },
@@ -679,7 +679,7 @@ function frame(t) {
   }
 }
 function boot() {
-  Town.migrate(); Rank.quit(); Logros.init(); size(); wear(save.skin); BOARDS.forEach(b => Board.pick(b.id)); Board.pick(save.board); labels(); resetWorld();
+  Town.migrate(); Rank.quit(); Rank.grant(); Logros.init(); size(); wear(save.skin); BOARDS.forEach(b => Board.pick(b.id)); Board.pick(save.board); labels(); resetWorld();
   // prepara todas las mallas antes de jugar para que no haya tirones
   const warm = [];
   for (const k in OBST) warm.push('o:' + k);
