@@ -6,7 +6,7 @@ const LOGROS = [
   { id: 'dist', name: 'Cartero incansable', text: n => `Recorre ${fmt(n)} metros en total`, lv: [5000, 25000, 100000], val: () => tot('dist') },
   { id: 'record', name: 'Leyenda del canal', text: n => `Consigue ${fmt(n)} puntos en una carrera`, lv: [5000, 25000, 100000], val: () => Math.max(save.best, Logros.live ? G.score : 0) },
   { id: 'flores', name: 'Ramo enorme', text: n => `Junta ${fmt(n)} flores corriendo`, lv: [500, 5000, 25000], val: () => tot('coins') },
-  { id: 'saltos', name: 'Patas de resorte', text: n => `Salta ${fmt(n)} veces`, lv: [100, 1000, 5000], val: () => tot('jumps') },
+  { id: 'saltos', name: 'Patas de resorte', text: n => `Salta ${fmt(n)} veces`, lv: [100, 1000, 3000], val: () => tot('jumps') },
   { id: 'agachadas', name: 'Panza al agua', text: n => `Deslízate ${fmt(n)} veces`, lv: [50, 500, 2500], val: () => tot('slides') },
   { id: 'poderes', name: 'Bien equipado', text: n => `Usa ${fmt(n)} potenciadores`, lv: [10, 75, 300], val: () => tot('powers') },
   { id: 'carreras', name: 'Otra vuelta más', text: n => `Juega ${fmt(n)} carreras`, lv: [10, 50, 200], val: () => save.runs },
