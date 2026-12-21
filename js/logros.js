@@ -13,7 +13,6 @@ const LOGROS = [
   { id: 'jefes', name: 'Domador de jefes', text: n => n === 1 ? 'Gana una pelea contra un jefe' : `Gana ${n} peleas contra jefes`, lv: [1, 10, 40], val: () => tot('bosses') },
   { id: 'pueblo', name: 'Arquitecto', text: n => n === 1 ? 'Termina una construcción del pueblo' : `Termina ${n} construcciones del pueblo`, lv: [1, 3, 9], val: () => Town.finished() },
   { id: 'amigos', name: 'Gran familia', text: n => `Ten ${n} ajolotes`, lv: [3, 6, 10], val: () => save.skins.length },
-  { id: 'retos', name: 'Puntual como el correo', text: n => n === 1 ? 'Completa un desafío diario' : `Completa ${n} desafíos diarios`, lv: [1, 7, 30], val: () => save.tot.retos || 0 },
   { id: 'caminos', name: 'Por el lado difícil', text: n => n === 1 ? 'Termina un camino difícil' : `Termina ${n} caminos difíciles`, lv: [1, 10, 40], val: () => tot('dificil') },
   // hazañas
   { id: 'vecinos', name: 'Querido por todos', text: () => 'Haz que los vecinos te tiren flores', lv: [1], val: () => tot('vecinos') },
@@ -42,7 +41,7 @@ const LOGROS = [
   { id: 'online', name: 'Cartero del mundo', text: n => n === 1 ? 'Corre una carrera online contra otra persona' : `Corre ${n} carreras online`, lv: [1, 10, 50], val: () => save.tot.online || 0 },
   { id: 'cosquillas', name: 'Ataque de cosquillas', text: n => `Toca ${n} veces a tu ajolote en el menú`, lv: [100], pay: 300, secret: 'A alguien del menú le gustan las cosquillas…', val: () => save.tot.toques || 0 },
   { id: 'navidad', name: 'Espíritu navideño', text: () => 'Cruza el portal a Villa Navidad (en diciembre)', lv: [1], val: () => tot('villa') },
-  { id: 'feria', name: 'Año nuevo, canal nuevo', text: () => 'Cruza el portal a la Feria de Año Nuevo (en enero)', lv: [1], val: () => tot('feria') }
+  { id: 'feria', name: 'Año nuevo, canal nuevo', text: () => 'Cruza el portal a la Feria de Año Nuevo (en enero)', lv: [1], cuando: () => (Xmas.season() || {}).id === 'feria', val: () => tot('feria') }
 ];
 const MEDAL = ['bronce', 'plata', 'oro'];
 const Logros = {
@@ -50,8 +49,10 @@ const Logros = {
   pay(l, i) { return l.pay || (l.lv.length > 1 ? [50, 150, 400][i] : 200); },
   medal(l, n) { return n <= 0 ? 'nada' : l.lv.length > 1 ? MEDAL[n - 1] : 'oro'; },
   count() { return LOGROS.reduce((a, l) => a + Math.min(l.lv.length, save.logros[l.id] || 0), 0); },
-  all: LOGROS.reduce((a, l) => a + l.lv.length, 0),
-  init() { if (!save.tot.dist && save.runs > 0) save.tot.dist = save.bestDist; if (!save.cobrados) { save.cobrados = { ...save.logros }; store(); } this.check(); }, // lo ganado antes de esta versión ya se había cobrado solo
+  /* los que se muestran: uno con fecha aparece recién cuando su mundo está abierto, y se queda si ya lo ganaste */
+  list: () => LOGROS.filter(l => !l.cuando || l.cuando() || save.logros[l.id] > 0),
+  get all() { return this.list().reduce((a, l) => a + l.lv.length, 0); },
+  init() { if (!save.tot.dist && save.runs > 0) save.tot.dist = save.bestDist; if (!save.cobrados) { save.cobrados = { ...save.logros }; store(); } { const n = save.logros.retos || 0, c = save.cobrados.retos || 0; if (n > c) { save.coins += [50, 150, 400].slice(c, n).reduce((a, b) => a + b, 0); save.cobrados.retos = n; store(); } } /* el logro de los desafíos ya no existe: si quedaba un premio sin cobrar, se paga */ this.check(); }, // lo ganado antes de esta versión ya se había cobrado solo
   /* premio que espera en un logro: los niveles ganados que todavía no se reclamaron */
   owed(l) { const has = Math.min(l.lv.length, save.logros[l.id] || 0); let p = 0; for (let i = (save.cobrados || {})[l.id] || 0; i < has; i++) p += this.pay(l, i); return p; },
   pending() { return LOGROS.reduce((a, l) => a + (this.owed(l) ? 1 : 0), this.canFinal() ? 1 : 0); },
@@ -81,7 +82,7 @@ const Logros = {
   draw() {
     this.queue = []; this.busy = 0; $('medalla').classList.remove('va'); // aquí ya se ven todos
     const n = this.count(), w = LOGROS.reduce((a, l) => a + (this.owed(l) ? 1 : 0), 0), tot = LOGROS.reduce((a, l) => a + this.owed(l), 0); $('l-num').textContent = `${n} de ${this.all} medallas`; $('l-todo').hidden = w < 2; $('l-todo').innerHTML = `Reclamar todo ${icon('flor')}${fmt(tot)}`; $('l-msg').textContent = w ? 'Toca Reclamar para cobrar tus flores' : ''; $('l-barra').style.transform = `scaleX(${n / this.all})`; save.logroNuevo = false; store(); this.drawFinal();
-    $('l-list').innerHTML = LOGROS.map(l => { const has = Math.min(l.lv.length, save.logros[l.id] || 0), full = has >= l.lv.length, goal = l.lv[Math.min(has, l.lv.length - 1)], v = full ? goal : Math.min(goal, Math.floor(l.val())); const due = this.owed(l); return `<li class="${full && !due ? 'ok' : ''}${due ? ' cobrar' : ''}"><svg class="${this.medal(l, has)}" aria-hidden="true"><use href="#i-medalla"/></svg><div><b>${l.secret && !full ? 'Logro secreto' : l.name}</b><small>${l.secret && !full ? l.secret : l.text(goal)}</small>${full ? '' : `<i><u style="transform:scaleX(${(v / goal).toFixed(3)})"></u></i>`}</div>${due ? `<button class="main reclamar" data-claim="${l.id}">Reclamar ${icon('flor')}${fmt(due)}</button>` : `<span>${full ? 'Completo' : `${icon('flor')}${this.pay(l, has)}${goal > 1 ? `<small>${fmt(v)}/${fmt(goal)}</small>` : ''}`}</span>`}</li>`; }).join('');
+    $('l-list').innerHTML = this.list().map(l => { const has = Math.min(l.lv.length, save.logros[l.id] || 0), full = has >= l.lv.length, goal = l.lv[Math.min(has, l.lv.length - 1)], v = full ? goal : Math.min(goal, Math.floor(l.val())); const due = this.owed(l); return `<li class="${full && !due ? 'ok' : ''}${due ? ' cobrar' : ''}"><svg class="${this.medal(l, has)}" aria-hidden="true"><use href="#i-medalla"/></svg><div><b>${l.secret && !full ? 'Logro secreto' : l.name}</b><small>${l.secret && !full ? l.secret : l.text(goal)}</small>${full ? '' : `<i><u style="transform:scaleX(${(v / goal).toFixed(3)})"></u></i>`}</div>${due ? `<button class="main reclamar" data-claim="${l.id}">Reclamar ${icon('flor')}${fmt(due)}</button>` : `<span>${full ? 'Completo' : `${icon('flor')}${this.pay(l, has)}${goal > 1 ? `<small>${fmt(v)}/${fmt(goal)}</small>` : ''}`}</span>`}</li>`; }).join('');
   }
 };
 
