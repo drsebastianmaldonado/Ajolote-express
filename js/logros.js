@@ -36,7 +36,6 @@ const LOGROS = [
   { id: 'agujero', name: 'Nada me atrapa', text: n => `Escapa de ${n} agujeros negros`, lv: [5], val: () => tot('agujero') },
   { id: 'cajas', name: 'Manos curiosas', text: n => n === 1 ? 'Abre una caja sorpresa' : `Abre ${n} cajas sorpresa`, lv: [1, 10, 50], val: () => save.tot.cajas || 0 },
   { id: 'podio', name: 'Rey de la pista', text: n => n === 1 ? 'Gana una carrera contrarreloj' : `Gana ${n} carreras contrarreloj`, lv: [1, 10, 40], val: () => save.race.wins },
-  { id: 'rango', name: 'Camino a la cima', text: n => `Llega al rango ${RANKS[n].n} en el competitivo`, lv: [1, 2, 4], val: () => save.race.top || 0 },
   { id: 'mina', name: 'Minero veloz', text: n => n === 1 ? 'Termina un viaje en carrito de mina' : `Termina ${n} viajes en carrito de mina`, lv: [1, 5, 10], val: () => tot('mina') },
   { id: 'online', name: 'Cartero del mundo', text: n => n === 1 ? 'Corre una carrera online contra otra persona' : `Corre ${n} carreras online`, lv: [1, 10, 50], val: () => save.tot.online || 0 },
   { id: 'cosquillas', name: 'Ataque de cosquillas', text: n => `Toca ${n} veces a tu ajolote en el menú`, lv: [100], pay: 300, secret: 'A alguien del menú le gustan las cosquillas…', val: () => save.tot.toques || 0 },
@@ -52,7 +51,7 @@ const Logros = {
   /* los que se muestran: uno con fecha aparece recién cuando su mundo está abierto, y se queda si ya lo ganaste */
   list: () => LOGROS.filter(l => !l.cuando || l.cuando() || save.logros[l.id] > 0),
   get all() { return this.list().reduce((a, l) => a + l.lv.length, 0); },
-  init() { if (!save.tot.dist && save.runs > 0) save.tot.dist = save.bestDist; if (!save.cobrados) { save.cobrados = { ...save.logros }; store(); } { const n = save.logros.retos || 0, c = save.cobrados.retos || 0; if (n > c) { save.coins += [50, 150, 400].slice(c, n).reduce((a, b) => a + b, 0); save.cobrados.retos = n; store(); } } /* el logro de los desafíos ya no existe: si quedaba un premio sin cobrar, se paga */ this.check(); }, // lo ganado antes de esta versión ya se había cobrado solo
+  init() { if (!save.tot.dist && save.runs > 0) save.tot.dist = save.bestDist; if (!save.cobrados) { save.cobrados = { ...save.logros }; store(); } for (const k of ['retos', 'rango']) { const n = save.logros[k] || 0, c = save.cobrados[k] || 0; if (n > c) { save.coins += [50, 150, 400].slice(c, n).reduce((a, b) => a + b, 0); save.cobrados[k] = n; store(); } } /* estos logros ya no existen: si quedaba un premio sin cobrar, se paga */ this.check(); }, // lo ganado antes de esta versión ya se había cobrado solo
   /* premio que espera en un logro: los niveles ganados que todavía no se reclamaron */
   owed(l) { const has = Math.min(l.lv.length, save.logros[l.id] || 0); let p = 0; for (let i = (save.cobrados || {})[l.id] || 0; i < has; i++) p += this.pay(l, i); return p; },
   pending() { return LOGROS.reduce((a, l) => a + (this.owed(l) ? 1 : 0), this.canFinal() ? 1 : 0); },
