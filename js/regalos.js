@@ -30,7 +30,7 @@ const Regalos = {
       if (!await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, f, a)) return 'malo';
       const [ver, i, t, k, v, d] = JSON.parse(new TextDecoder().decode(a)); if (ver !== 1) return 'viejo'; const g = { i, t, k, v, d };
       if (t && t !== save.fid) return 'ajeno'; if (this.used().includes(i)) return 'usado'; if (d < this.today()) return 'vencido';
-      if (k === 'f') return Number.isInteger(v) && v > 0 && v <= this.MAX ? g : 'malo'; if (k !== 's' || v === 'admin') return 'malo'; return SKINS.some(q => q.id === v) ? g : 'viejo';
+      if (k === 'f') return Number.isInteger(v) && v > 0 && v <= this.MAX ? g : 'malo'; if (k !== 's') return 'malo'; return SKINS.some(q => q.id === v) ? g : 'viejo';
     } catch (e) { return 'malo'; }
   },
   used() { try { const a = JSON.parse(localStorage.getItem(this.USED)); return Array.isArray(a) ? a : []; } catch (e) { return []; } },
@@ -67,7 +67,7 @@ const Regalos = {
     return `<h3>Regalar a otro jugador</h3><p class="rg-paso">1. ¿Para quién?</p><div class="ad-g">${fr.map(f => b('p:' + f.c, `${Amigos.live(f.c) ? '<i class="rg-on"></i>' : ''}<span>${nameOf(f)}</span>`, this.to === f.c)).join('')}${b('p:*', '<span>Cualquiera con el enlace</span>', this.to === '*')}</div>
       <input id="rg-codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="O escribe su código de amigo" aria-label="Código de amigo" value="${other ? Amigos.nice(this.to) : ''}">
       <p class="rg-paso">2. ¿Qué le regalas?</p><div class="ad-g">${b('k:f', icon('flor') + '<span>Flores</span>', this.kind === 'f')}${b('k:s', icon('lotl') + '<span>Un ajolote</span>', this.kind === 's')}</div>
-      ${this.kind === 'f' ? `<div class="ad-g cuatro">${[1000, 5000, 20000, 100000].map(n => b('n:' + n, `<span>${fmt(n)}</span>`, this.n === n)).join('')}</div><input id="rg-n" type="number" inputmode="numeric" min="1" max="${this.MAX}" value="${this.n || ''}" aria-label="Cantidad de flores">` : `<div id="rg-skins">${SKINS.filter(s => !s.admin).map(s => b('v:' + s.id, fig('s:' + s.id, s.skin) + `<span>${s.name}</span>`, this.skin === s.id)).join('')}</div>`}
+      ${this.kind === 'f' ? `<div class="ad-g cuatro">${[1000, 5000, 20000, 100000].map(n => b('n:' + n, `<span>${fmt(n)}</span>`, this.n === n)).join('')}</div><input id="rg-n" type="number" inputmode="numeric" min="1" max="${this.MAX}" value="${this.n || ''}" aria-label="Cantidad de flores">` : `<div id="rg-skins">${[...SKINS].sort((x, y) => (y.admin || 0) - (x.admin || 0)).map(s => b('v:' + s.id, fig('s:' + s.id, s.skin) + `<span>${s.name}</span>`, this.skin === s.id)).join('')}</div>`}
       <button class="main" data-rg="dar" id="rg-dar" ${go && !this.busy ? '' : 'disabled'}>${go ? `Regalar ${this.what(g)}` : 'Elige para quién y qué'}</button>
       ${this.last ? `<button data-rg="enlace" id="rg-enlace">${this.last.t ? 'Mandarle también el enlace' : 'Enviar el enlace del regalo'}</button>` : ''}
       ${this.sent().length ? `<ul id="rg-lista">${this.sent().slice(-6).reverse().map(e => `<li><span>${e.w} para <b>${e.n}</b></span><i class="${e.ok === 1 ? 'si' : ''}">${e.ok === 1 ? 'Recibido' : e.ok === 2 ? 'Vencido' : 'Esperando'}</i></li>`).join('')}</ul>` : ''}`;
