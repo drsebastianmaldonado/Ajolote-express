@@ -197,7 +197,7 @@ dl div{border:3px solid #23173f1f;text-align:center}.big{text-align:center;text-
 #c-list li{background:#fff;border-color:#23173f1f;border-radius:16px}#c-list .hoy{background:#fff3c4;animation:late 1.200s infinite}
 
 /* Tienda */
-.fig{display:block;width:74px;aspect-ratio:1;flex:none;background:url(../img/figuras.webp?v=57) 0 0/800% 1100%}
+.fig{display:block;width:74px;aspect-ratio:1;flex:none;background:url(../img/figuras.webp?v=58) 0 0/800% 1100%}
 :is(#shop,#pueblo) header{top:0;flex:none;padding:10px 64px 9px 18px;margin:-22px -22px 12px}:is(#shop,#pueblo) header h2{font-size:26px}:is(#shop,#pueblo) header span{-webkit-text-stroke:0;background:var(--noche);border:3px solid #fff;border-radius:18px;padding:0 12px 0 4px;font-weight:800;font-size:18px}#s-msg{min-height:0}#s-msg:not(:empty){padding:2px 0 4px}
 :is(#shop,#pueblo) .card{padding:22px 16px 14px}:is(#shop,#pueblo) header{margin-inline:-16px}#p-list button{min-width:92px}
 @media(max-aspect-ratio:21/20){:is(#shop,#pueblo) .card{height:60%;padding:22px 14px 14px}:is(#shop,#pueblo) header{margin-inline:-14px}#s-ficha{margin-inline:-14px;padding-inline:14px}}
