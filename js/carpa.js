@@ -131,7 +131,7 @@ Object.assign(Boss, {
   surface() {
     this.leaveSea(); this.on = this.air = false; this.phase = ''; this.heron.root.visible = false; this.bar(); Object.assign(P, { air: false, flying: false, ground: false, y: .3, vy: 13.5, row: 0, slide: 0, grace: 2 }); this.quiet = G.t + 1.8; camY = 1; airCam = 0; this.focus = 0;
     splash(34); G.shake = .35; Sound.play('jump'); for (const q of [5, 10, 16]) FX.waves.push({ x: P.x, y: .15, z: 0, c: ICE, size: q, life: .4 + q * .03, t: 0, mode: RING }); for (let i = 0; i < 40; i++) { const a = i / 40 * TAU; parts.emit(P.x + Math.cos(a) * .5, .2, Math.sin(a) * .5, Math.cos(a) * rnd(1, 4), rnd(6, 13), Math.sin(a) * 3, U.uFoam.value, rnd(.1, .26), 1); }
-    for (const l of [-1, 0, 1]) coinLine(l, G.dist + 22 + Math.abs(l) * 3, 13, undefined, 2); this.nextD = G.dist + rnd(1200, 2900); G.spawnD = G.dist + 62;
+    for (const l of [-1, 0, 1]) coinLine(l, G.dist + 22 + Math.abs(l) * 3, 13, undefined, 2); this.nextD = G.dist + lejos(rnd(1200, 2900)); G.spawnD = G.dist + lejos(62);
   },
   defeat() {
     if (this.kind !== 'carpa') { garza.defeat.call(this); return; }
@@ -172,7 +172,7 @@ Object.assign(Boss, {
     if (this.kind !== 'carpa') { garza.weather.call(this, dt); return; } this.mood = damp(this.mood, 0, 4, dt); this.flash = Math.max(0, this.flash - dt * 2.6); if (!this.under) return;
     const f = calm ? 0 : this.flash; U.uHor.value.copy(UNDER.hor); U.uRim.value.copy(UNDER.foam).multiplyScalar(.55); scene.fog.color.copy(UNDER.hor); key.color.copy(UNDER.key); hemi.color.copy(UNDER.hemi); hemi.groundColor.copy(UNDER.gnd); U.uFoam.value.copy(UNDER.foam); key.intensity = .86 + f * .4; hemi.intensity = .7 + f * .4; U.uGlow.value = .8;
   },
-  z() { return this.kind === 'carpa' ? 11.5 + G.speed * .12 : garza.z.call(this); },
+  z() { return this.kind === 'carpa' ? 11.5 + Math.min(G.speed, 44) * .12 : garza.z.call(this); },
   cam(a, l) { garza.cam.call(this, a, l); if (this.under) { a.y -= 1.1; a.z -= 1.5; l.y += .5; } },
   sky(dt, moved) { if (this.kind !== 'carpa') garza.sky.call(this, dt, moved); else if (this.puff > 0) { this.puff = 0; this.clouds.forEach(c => { c.m.visible = false; }); } },
   draw(dt, moved) {

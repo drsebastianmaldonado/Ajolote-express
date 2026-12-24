@@ -23,7 +23,7 @@ const Mech = {
   cur: null, things: [], flip: 0, done: 0, total: 0, swing: null, carry: -1, carryM: null, mesh: null, board: null, trick: null, tricks: 0, shown: false, rocks: 0,
   INFO: [
     ['Nenúfares saltarines', 'Pisa los nenúfares para volar', v => v * 6.6], ['Reparto exprés', 'Toma un paquete y llévalo al buzón de su color', v => v * 9.6], ['Cadena de faroles', 'Enciende todos los faroles', v => v * 7.2], ['Vuelo en lianas', 'Pasa por los aros dorados para columpiarte', v => v * 9.2],
-    ['¡Gravedad al revés!', 'Ahora corres por el techo', v => v * 8], ['¡Erupción!', 'Cuidado con las marcas rojas', v => v * 8.5], ['¡Pista de snowboard!', 'En el aire, salta o agáchate para hacer trucos', v => clamp(v * 17, 380, 640)]
+    ['¡Gravedad al revés!', 'Ahora corres por el techo', v => v * 8], ['¡Erupción!', 'Cuidado con las marcas rojas', v => v * 8.5], ['¡Pista de snowboard!', 'En el aire, salta o agáchate para hacer trucos', v => v > MAX_V + 2 ? v * 16 : clamp(v * 17, 380, 640)]
   ],
   len(z, v) { return Math.round(this.INFO[z][2](v)); },
   /* ¿hay un tramo especial cerca? Evita que coincida con eventos y potenciadores de vuelo */
@@ -128,7 +128,7 @@ const Mech = {
   },
   erupt(dt, c) {
     if ((this.rocks -= dt) <= 0 && G.dist < c.b - G.speed * 2) {
-      this.rocks = lerp(.82, .6, (G.speed - START_V) / (MAX_V - START_V)); const free = pick([-1, 0, 1]), n = Math.random() < .5 ? 1 : 2, d = G.dist + G.speed * 1.75;
+      this.rocks = lerp(.82, .6, Math.min(1, (G.speed - START_V) / (MAX_V - START_V))); const free = pick([-1, 0, 1]), n = Math.random() < .5 ? 1 : 2, d = G.dist + G.speed * 1.75;
       for (const l of shuffle([-1, 0, 1].filter(q => q !== free)).slice(0, n)) { const m = Pool.get('o:meteoro'); m.visible = false; obs.push({ type: 'small', kind: 'low', id: 'meteoro', y0: 0, y1: .85, lane: l, d, m, sky: 1 }); }
       if (Math.random() < .5) Sound.play('land');
     }

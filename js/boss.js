@@ -45,7 +45,7 @@ const Boss = {
     this.heron.root.visible = false; this.hideMarks(); this.clouds.forEach(c => { c.m.visible = false; }); P.air = false; P.row = 0; $('jefe').hidden = true;
   },
   hideMarks() { this.marks.forEach(m => { m.visible = false; }); this.cells.forEach(c => { c.g.visible = false; }); },
-  z() { return 15.5 + G.speed * .16; },
+  z() { return 15.5 + Math.min(G.speed, 44) * .16; },
   clearShots(burst) { for (const o of obs) if (o.proj) { if (burst) parts.burst(o.lane * LANE, o.m.position.y + .6, -o.r, C_PARTY, 8, 4); freeObs(o); } obs = obs.filter(o => !o.proj); },
   start() {
     Object.assign(this, { on: true, air: false, land: null, hp: Math.min(4 + this.count, 8), phase: 'entra', t: 0, y: 14, x: 0, tx: 0, zz: this.z(), atk: null, n: 0, bombT: 2.2, coinT: 1, hurt: 0 });
@@ -129,10 +129,10 @@ const Boss = {
   step(dt) {
     if (!this.on) { if (G.spawnD >= this.nextD && G.dist > G.spawnD - 30 && !P.flying) this.start(); return; }
     this.t += dt; this.hurt = Math.max(0, this.hurt - dt);
-    const W = lerp(13, 19, (G.speed - START_V) / (MAX_V - START_V)), home = this.z();
+    const W = lerp(13, 19, Math.min(1, (G.speed - START_V) / (MAX_V - START_V))), home = this.z();
     for (const o of obs) if (o.proj) { o.r -= W * dt; o.d = G.dist + o.r; }
     for (let i = this.shots.length - 1; i >= 0; i--) { const s = this.shots[i]; if ((s.t += dt / .5) >= 1) { Pool.put(s.m); this.shots.splice(i, 1); if (!['huye', 'sube'].includes(this.phase)) this.hit(); } }
-    if (this.phase === 'huye') { if (this.t > 1.9 && !this.land) { this.on = false; this.heron.root.visible = false; this.bar(); this.nextD = G.dist + rnd(1200, 2900); G.spawnD = G.dist + 62; } return; }
+    if (this.phase === 'huye') { if (this.t > 1.9 && !this.land) { this.on = false; this.heron.root.visible = false; this.bar(); this.nextD = G.dist + lejos(rnd(1200, 2900)); G.spawnD = G.dist + lejos(62); } return; }
     if (this.phase === 'picada') { // se lanza en picada por tu carril y vuelve por arriba
       this.zz = lerp(home, -11, (this.t / .95) ** 1.5); if (this.t > .95) { this.phase = 'vuelve'; this.t = 0; } this.hitAir(); return;
     }
@@ -143,8 +143,8 @@ const Boss = {
     if (this.phase === 'entra') { if (this.t > 2.3) this.plan(); return; }
     if (this.phase === 'avisa') { if (this.t > this.atk.warn) this.fire(); } else if (this.phase === 'pausa' && this.t > (this.count ? .75 : 1) + (this.air ? .25 : 0)) this.plan();
     const alt = this.air ? AIR[Math.random() * 2 | 0] : 0;
-    if ((this.bombT -= dt) <= 0) { addItem('bomba', pick([-1, 0, 1]), G.dist + 48, alt + 1.05); this.bombT = 3.4; }
-    if ((this.coinT -= dt) <= 0) { coinLine(pick([-1, 0, 1]), G.dist + 45, 5, alt + .75); this.coinT = 2.4; }
+    if ((this.bombT -= dt) <= 0) { addItem('bomba', pick([-1, 0, 1]), G.dist + lejos(48), alt + 1.05); this.bombT = 3.4; }
+    if ((this.coinT -= dt) <= 0) { coinLine(pick([-1, 0, 1]), G.dist + lejos(45), 5, alt + .75); this.coinT = 2.4; }
   },
   draw(dt, moved) {
     this.sky(dt, moved);

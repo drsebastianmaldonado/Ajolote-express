@@ -88,14 +88,14 @@ const Xmas = {
     const g = this.gate; if (!g) return; const r = g.d - G.dist; if (!this.hinted && r < 62) { this.hinted = true; toast(this.S().portal); hint('Ponte en su carril para entrar, o esquívalo'); Sound.play('letter'); }
     if (Boss.on) { this.gate = null; this.nextD = G.dist + 900; return; }
     if (r < .7 && r > -1.2 && Math.abs(P.x - g.lane * LANE) < 1.15 && P.y < 3.6 && !P.flying) { this.gate = null; this.going = .36; this.mesh.visible = false; replay($('nevada'), 'va'); Sound.play('power'); Sound.play('mission'); P.grace = 2; return; }
-    if (r < -6) { this.gate = null; this.nextD = G.dist + rnd(1100, 1700); }
+    if (r < -6) { this.gate = null; this.nextD = G.dist + lejos(rnd(1100, 1700)); }
   },
   /* Cambia el canal de alrededor por la villa; la carrera sigue con los mismos puntos */
   enter() {
     this.going = 0; Mech.clear(); Events.reset(); obs.forEach(freeObs); for (const a of [items, scn, banks]) a.forEach(o => Pool.put(o.m)); obs = []; coins = []; items = []; scn = []; banks = [];
-    const i = Route.index(G.dist), d = G.dist; Route.legs.length = i + 1; const cur = Route.legs[i], cut = Math.max(cur.a, d - 90); if (cut > cur.a) cur.b = cut; else Route.legs.pop(); Route.legs.push({ z: this.S().z, time: 'noche', a: cut, b: d + 860, m: true }); // la villa empieza un poco atrás, para que la orilla ya sea nevada
+    const i = Route.index(G.dist), d = G.dist; Route.legs.length = i + 1; const cur = Route.legs[i], cut = Math.max(cur.a, d - 90); if (cut > cur.a) cur.b = cut; else Route.legs.pop(); Route.legs.push({ z: this.S().z, time: 'noche', a: cut, b: d + lejos(860), m: true }); // la villa empieza un poco atrás, para que la orilla ya sea nevada
     sides = [{ k: 1, d: d - 24, i: 0 }, { k: -1, d: d - 22, i: 4 }, { k: 1, d: d - 24, i: 0, far: 1 }, { k: -1, d: d - 24, i: 2, far: 1 }, { k: 1, d: d - 30, i: 0, hill: 1 }, { k: -1, d: d - 30, i: 0, hill: 1 }, { over: 1, d: d + 30, i: 0 }]; bankD = Math.floor(d / 40) * 40 - 40;
-    G.spawnD = d + 46; G.powerD = d + 160; Boss.nextD = Math.max(Boss.nextD, d + 960 + rnd(0, 500)); Events.nextD = d + rnd(260, 420); this.nextD = d + rnd(2000, 2900); P.grace = Math.max(P.grace, 1.6); Boss.quiet = G.t + 1.6; spawnScenery(); for (const l of [-1, 0, 1]) coinLine(l, d + 12 + Math.abs(l) * 3, 8);
+    G.spawnD = d + 46; G.powerD = d + 160; Boss.nextD = Math.max(Boss.nextD, d + lejos(960 + rnd(0, 500))); Events.nextD = d + rnd(260, 420); this.nextD = d + rnd(2000, 2900); P.grace = Math.max(P.grace, 1.6); Boss.quiet = G.t + 1.6; spawnScenery(); for (const l of [-1, 0, 1]) coinLine(l, d + 12 + Math.abs(l) * 3, 8);
     { const s = this.S(); hint(save[s.key] ? `¡Junta ${s.many}!` : `Junta ${s.many}: compran cosas exclusivas en la tienda`); }
   },
   take(c) { save[this.S().key]++; stats.canes = (stats.canes || 0) + 1; G.score += 15 * mult(); Sound.play('letter'); parts.burst(c.x, c.y, -.2, [C_PARTY[3], this.S().id === 'feria' ? C_GOLD[0] : C_PARTY[0]], 9, 3.4, .09, .5); replay($('h-canes').parentElement, 'pop'); },

@@ -1,6 +1,6 @@
 'use strict';
 /* Juego: generación de la pista, física, choques, potenciadores, misiones, tienda e interfaz. */
-const LANE = 2.5, START_V = 17, MAX_V = 38, RAMP_TIME = 150; // velocidad máxima a los 2 minutos y medio
+const LANE = 2.5, START_V = 17, MAX_V = 38, RAMP_TIME = 150; // de 17 a 38 en 2 minutos y medio; las partidas normales siguen acelerando sin límite, el desafío diario se queda en 38
 const GRAV = 36, JUMP_V = 12, SUPER_V = 17.8, FLY_H = 11, VIEW = 135;
 const $ = id => document.getElementById(id);
 const fmt = n => Math.floor(n).toLocaleString('es');
@@ -84,7 +84,12 @@ function coinArc(lane, d, v, base = 0) {
   for (let i = -2; i <= 2; i++) { const t = JUMP_V / GRAV + i * .115; coin(lane, d + i * .115 * v, base + .75 + JUMP_V * t - GRAV * t * t / 2); }
 }
 const ACC = (MAX_V - START_V) / RAMP_TIME;
-const speedAt = d => Race.active ? Race.V * 1.12 : START_V + ACC * clamp((-START_V + Math.sqrt(START_V ** 2 + 2 * ACC * d)) / ACC, 0, RAMP_TIME);
+/* sin límite: velocidad que habrá al llegar al metro d. En juego sale de la velocidad de ahora, así la pista siempre está armada a medida */
+const freeAt = d => G.state === 'play' ? Math.sqrt(G.speed ** 2 + 2 * ACC * Math.max(0, d - G.dist)) : Math.sqrt(START_V ** 2 + 2 * ACC * Math.max(0, d));
+const noCap = () => !Race.active && !Daily.active;
+/* a más de 38, las distancias fijas (jefes, eventos, mundos) crecen igual que la velocidad: el tiempo para reaccionar no cambia */
+const lejos = (m, v = G.speed) => noCap() ? m * Math.max(1, v / MAX_V) : m;
+const speedAt = d => noCap() ? freeAt(d) : Race.active ? Race.V * 1.12 : START_V + ACC * clamp((-START_V + Math.sqrt(START_V ** 2 + 2 * ACC * d)) / ACC, 0, RAMP_TIME);
 const COMING = .7; // los barcos que vienen de frente avanzan al 70 % de tu velocidad
 const L3 = () => shuffle([-1, 0, 1]);
 const LEN = [9, 14, 20];
@@ -158,8 +163,8 @@ function spawnTrack() {
     const v = speedAt(G.spawnD), h = clamp(G.spawnD / 4000, 0, 1), ws = PATTERNS.map(p => p.w(h));
     let r = Math.random() * ws.reduce((a, b) => a + b), i = 0; while ((r -= ws[i]) > 0 && i < ws.length - 1) i++;
     const end = G.spawnD + PATTERNS[i].f(G.spawnD, v), gap = v * lerp(1.02, .74, h);
-    if (end > G.powerD) { addItem(pick(['iman', 'doble', 'papalote', 'ranas', 'reloj', 'burbuja', 'iman', 'doble', 'reloj', 'burbuja']), pick([-1, 0, 1]), end + gap * .45); G.powerD = end + rnd(210, 340); }
-    else if (end > G.letterD) { addItem('carta', pick([-1, 0, 1]), end + gap * .45); G.letterD = end + rnd(650, 1000); }
+    if (end > G.powerD) { addItem(pick(['iman', 'doble', 'papalote', 'ranas', 'reloj', 'burbuja', 'iman', 'doble', 'reloj', 'burbuja']), pick([-1, 0, 1]), end + gap * .45); G.powerD = end + lejos(rnd(210, 340)); }
+    else if (end > G.letterD) { addItem('carta', pick([-1, 0, 1]), end + gap * .45); G.letterD = end + lejos(rnd(650, 1000)); }
     G.spawnD = end + gap;
   }
 }
@@ -278,7 +283,7 @@ function act(a) {
 }
 function jump() {
   if (P.y < .2) splash(8);
-  const lift = P.y > .05 && P.y < BARGE_H - .02 && !Mech.high() ? G.speed * BARGE_H / RAMP * .55 : 0; // impulso extra si saltas desde la rampa
+  const lift = P.y > .05 && P.y < BARGE_H - .02 && !Mech.high() ? Math.min(G.speed, MAX_V + 2) * BARGE_H / RAMP * .55 : 0; // impulso extra si saltas desde la rampa
   P.vy = (timers.ranas > 0 ? SUPER_V : JUMP_V + (boardOn('salto') ? 3 : 0)) * Space.j() + lift; P.ground = false; P.slide = 0; P.queued = 0; P.flip = Stunts.onJump(P.vy / Space.j()); stats.jumps++; Sound.play('jump'); Mech.hop();
 }
 function useBoard() {
@@ -324,7 +329,7 @@ function groundAt(y) {
 }
 function step(dt) {
   if (Rocket.step(dt) || Race.step(dt) || G.state !== 'play') return; // durante el despegue el mundo espera
-  G.time += dt; G.speed = Race.active ? Race.speed() : (START_V + ACC * Math.min(RAMP_TIME, G.time)) * Daily.pace();
+  G.time += dt; G.speed = Race.active ? Race.speed() : (START_V + ACC * (noCap() ? G.time : Math.min(RAMP_TIME, G.time))) * Daily.pace();
   const move = G.speed * (P.stumble > 0 ? .8 : 1) * (P.flying && !P.air ? 1.25 : 1) * (P.turbo > 0 ? 1.4 : 1) * (Mech.snow() ? 1.12 : Mina.on() ? 1.15 : 1) * Fall.pace() * dt;
   G.dist += move; stats.dist = G.dist; G.score += move * 2 * mult();
   Boss.step(dt); Events.step(dt); Mech.step(dt); Xmas.step(dt); Space.step(dt); Eclipse.step(dt); Fork.step(); Folks.step(dt); Daily.step(); if (G.state !== 'play') return;
@@ -427,7 +432,7 @@ function update(dt) {
   dt = Extra.pace(Boss.pace(dt)); G.t += dt; U.uTime.value = G.t % 600;
   const before = G.dist;
   if (G.state === 'play') {
-    let left = dt; while (left > 1e-5 && G.state === 'play') { const s = Math.min(left, 1 / 120); step(s); collect(s); left -= s; }
+    let left = dt; while (left > 1e-5 && G.state === 'play') { const s = Math.min(left, 1 / 120, .5 / G.speed); step(s); collect(s); left -= s; }
     spawnTrack(); checkMissions();
     if (!G.rec && G.best0 > 0 && G.score > G.best0) { G.rec = true; toast('¡Récord superado!'); Sound.play('mission'); parts.burst(P.x, P.y + 1.5, -1, C_PARTY, 46, 8, .15, 1.1); replay($('h-score').parentElement, 'oro'); }
     const z = zoneAt(G.dist); if (z !== G.zone) { G.zone = z; toast(ZONES[z].name + (seasonal(z) || inSpace(z) ? '' : ' ' + TIME_NAME[Route.at(G.dist).time])); if (TOWN_ORDER.includes(z)) Album.visit(z); }
@@ -436,7 +441,7 @@ function update(dt) {
     if (P.ground && (P.slide > 0 || P.shield > 0) && P.y < .2) { splash(2, false); if ((stepT += dt) > .1) { stepT = 0; ripples.emit(P.x, .9, .8); } }
     for (const o of obs) if (o.moving && !seenMoving.has(o) && rel(o) < 70) { seenMoving.add(o); Sound.play('horn'); if (save.runs < 6 && !hinted) { hinted = true; hint('¡Barco a la vista! Viene hacia ti'); } }
     ambience(dt);
-    Sound.rate = 1 + (G.speed - START_V) / (MAX_V - START_V) * .22 + (Boss.on ? .1 : 0); Sound.rate *= 1 - .3 * Extra.k;
+    Sound.rate = 1 + Math.min(1.6, (G.speed - START_V) / (MAX_V - START_V)) * .22 + (Boss.on ? .1 : 0); Sound.rate *= 1 - .3 * Extra.k;
     if (G.state === 'play') mode = Race.hold > .6 ? 'idle' : P.down > 0 ? 'run' : P.flying ? Boss.under ? 'nada' : (Boss.land ? (P.y < 1.5 ? 'run' : 'glide') : 'fly') : P.slide > 0 ? 'slide' : Mech.swing ? 'fly' : Mina.on() ? Mina.mode() : Mech.snow() ? 'surf' : !P.ground ? 'jump' : P.shield > 0 ? 'surf' : 'run';
   } else if (G.state === 'dead') {
     P.vy -= GRAV * .6 * dt; P.y = Math.max(groundAt(P.y), P.y + P.vy * dt); if ((G.over -= dt) <= 0) offerRevive();
@@ -478,7 +483,7 @@ function draw(dt, moved) {
   root.rotation.x = 0;
   P.land = Math.max(0, P.land - dt); root.scale.y = 1.12 * (1 - P.land * 1.6);
   root.visible = !(P.grace > 0 && P.turbo <= 0 && G.state === 'play' && G.t > Boss.quiet && Math.sin(G.t * 34) > .55);
-  kiteFold = P.flying && !Boss.land && Boss.kind !== 'carpa' ? 1 : Math.max(0, kiteFold - dt * 3.2); lotl.kite.visible = kiteFold > .02; lotl.kite.scale.setScalar((P.air || kiteFold < 1 ? .52 : .8) * kiteFold); lotl.kite.position.y = P.air ? 1.95 : 2.15; animLotl(lotl, mode, G.t, dt, G.speed); Fall.anim(lotl, dt);
+  kiteFold = P.flying && !Boss.land && Boss.kind !== 'carpa' ? 1 : Math.max(0, kiteFold - dt * 3.2); lotl.kite.visible = kiteFold > .02; lotl.kite.scale.setScalar((P.air || kiteFold < 1 ? .52 : .8) * kiteFold); lotl.kite.position.y = P.air ? 1.95 : 2.15; animLotl(lotl, mode, G.t, dt, Math.min(G.speed, 60)); Fall.anim(lotl, dt);
   Board.draw(surf, P.x, P.y, lean, P.ground ? 0 : P.vy, dt, G.state === 'menu' ? 99 : P.shield);
   const gy = groundAt(P.y); blob.position.set(P.x, gy + .07, .05); blob.material.opacity = clamp(1 - (P.y - gy) / 6, .15, 1);
 
@@ -530,7 +535,7 @@ function draw(dt, moved) {
   camera.position.lerpVectors(camA, camB, k); camera.position.x += Math.sin(k * Math.PI) * 3.4; look.lerpVectors(lookA, lookB, k);
   G.shake = Math.max(0, G.shake - dt); if (!calm && G.shake > 0) { camera.position.x += rnd(-1, 1) * G.shake * .3; camera.position.y += rnd(-1, 1) * G.shake * .3; }
   turboFov = damp(turboFov, !calm && (P.turbo > 0 || Race.boost > 0 || Mech.snow()) ? 11 : 0, 4, dt);
-  const base = clamp(2 * Math.atan(Math.tan(.47) / asp) * 180 / Math.PI, 58, 80), fov = lerp(46, base + (calm ? 0 : (G.speed - START_V) * .42 + turboFov), k);
+  const base = clamp(2 * Math.atan(Math.tan(.47) / asp) * 180 / Math.PI, 58, 80), fov = lerp(46, base + (calm ? 0 : Math.min(18, (G.speed - START_V) * .42) + turboFov), k);
   if (Math.abs(camera.fov - fov) > .05) { camera.fov = fov; camera.updateProjectionMatrix(); }
   camera.lookAt(look); camera.rotateZ(camRoll); camera.updateMatrixWorld();
   skyU.uInv.value.copy(camera.projectionMatrixInverse); skyU.uCam.value.copy(camera.matrixWorld);

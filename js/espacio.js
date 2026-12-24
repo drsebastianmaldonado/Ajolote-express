@@ -163,7 +163,7 @@ const Rocket = {
       const g = this.gate; if (!g) return false; const r = g.d - G.dist; if (Boss.on) { this.gate = null; this.nextD = G.dist + 500; return false; }
       if (!this.told && r < 75) { this.told = true; toast('¡El cohete!'); hint('Ponte en su carril para subir'); Sound.play('letter'); }
       if (r < 2.4 && r > -1 && Math.abs(P.x - g.lane * LANE) < 1.2 && !P.flying) { this.board(g); return true; }
-      if (r < -7) { this.gate = null; this.nextD = G.dist + rnd(320, 520); hint('El cohete te espera más adelante'); } return false;
+      if (r < -7) { this.gate = null; this.nextD = G.dist + lejos(rnd(320, 520)); hint('El cohete te espera más adelante'); } return false;
     }
     this.t += dt; const t = this.t; P.grace = 1; P.ground = false; P.vy = 0; const x = this.gate.lane * LANE; P.x = damp(P.x, x, 9, dt); P.y = t < .45 ? Math.sin(t / .45 * Math.PI * .72) * 4.6 : 1.2;
     const n = t < .6 ? 0 : t < 1.35 ? 1 : t < 2.1 ? 2 : t < this.UP ? 3 : 4; if (n !== this.said) { this.said = n; const e = $('despega'); e.textContent = ['', '3', '2', '1', '¡DESPEGUE!'][n]; replay(e, 'va'); e.classList.toggle('grande', n === 4); Sound.count(n); if (n === 4) { Sound.liftoff(); if (!calm) G.shake = 1.5; Buzz.do && Buzz.do([60, 40, 160]); for (const q of [9, 15, 22]) FX.waves.push({ x, y: .2, z: -this.r, c: q > 9 ? ORA : YEL, size: q, life: .5 + q * .03, t: 0, mode: RING }); } }
@@ -175,7 +175,7 @@ const Rocket = {
   /* Llegada: el cohete sigue de largo y tú bajas flotando a la Luna */
   land() {
     this.t = -1; this.gate = null; this.K = 0; this.away = 2.6; $('despega').className = ''; save.fuel = 0; stats.luna = (stats.luna || 0) + 1;
-    warp((a, d) => { const mid = d + 520; Space.endD = d + 1080; Route.legs.push({ z: LUNA, time: 'noche', a, b: mid, m: true }, { z: DEEP, time: 'noche', a: mid, b: d + 9000, m: true }); }); Space.here = true; G.zone = LUNA; const far = G.dist + 2600; Boss.nextD = Math.max(Boss.nextD, far); Events.nextD = Fork.nextD = Xmas.nextD = this.nextD = this.fuelD = far;
+    warp((a, d) => { const mid = d + lejos(520); Space.endD = d + lejos(1080); Route.legs.push({ z: LUNA, time: 'noche', a, b: mid, m: true }, { z: DEEP, time: 'noche', a: mid, b: d + 9000, m: true }); }); Space.here = true; G.zone = LUNA; const far = G.dist + lejos(2600); Boss.nextD = Math.max(Boss.nextD, far); Events.nextD = Fork.nextD = Xmas.nextD = this.nextD = this.fuelD = far;
     Object.assign(P, { y: 8.5, vy: 1, ground: false, slide: 0, grace: 3 }); toast('¡Llegaste a la Luna!'); const id = GIFT[LUNA]; if (!save.skins.includes(id)) { save.skins.push(id); hint(`${skinOf(id).name} se une a tu equipo`); } else hint('Aquí los saltos duran más'); store(); Sound.play('mission');
   },
   /* el cielo se va oscureciendo mientras sube */

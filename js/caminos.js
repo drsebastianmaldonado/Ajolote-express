@@ -42,13 +42,13 @@ const Fork = {
   /* se llama al generar la pista, igual que el portal: reserva su propio tramo */
   place() {
     if (this.cur || Daily.active || G.spawnD < this.nextD || Xmas.gate || Rocket.gate || inSpace(zoneAt(G.spawnD)) || inSpace(zoneAt(G.spawnD + 240)) || Mech.cur && G.spawnD < Mech.cur.b + 20 || Boss.nextD - G.spawnD < 60) return;
-    this.build(); const v = speedAt(G.spawnD), a = G.spawnD + 26, n = Math.round(clamp(v * 6.6, 104, 208) / ISLE), b = a + n * ISLE, z = zoneAt(a + 20), gap = v * 1.12, put = (key, d) => { const m = Pool.get('o:' + key); m.position.set(0, 0, -d); this.parts.push(m); };
+    this.build(); const v = speedAt(G.spawnD), a = G.spawnD + 26, n = Math.round(clamp(v * 6.6, 104, Math.max(208, v * 5.2)) / ISLE), b = a + n * ISLE, z = zoneAt(a + 20), gap = v * 1.12, put = (key, d) => { const m = Pool.get('o:' + key); m.position.set(0, 0, -d); this.parts.push(m); };
     put('punta' + z, a); for (let i = 0; i < n; i++) put('isla' + z, a + ISLE * (i + .5)); const end = Pool.get('o:punta' + z); end.position.set(0, 0, -b); end.rotation.y = Math.PI; this.parts.push(end); this.sign.position.set(0, 0, -(a + 1)); this.sign.visible = true;
     // izquierda: pocas flores y un solo obstáculo
     coinLine(-1, a + 10, 4); addObs(ofKind('low'), -1, a + (b - a) * .45); coinLine(-1, a + (b - a) * .7, 4);
     // derecha: un obstáculo tras otro, siempre con tiempo para el siguiente, y muchas flores
     let last = ''; for (let d = a + 15; d < b - 8; d += gap) { const k = last === 'low' ? pick(['high', 'mid', 'low']) : pick(['low', 'low', 'high', 'mid']); last = k; addObs(ofKind(k), 1, d); if (k === 'low') coinArc(1, d, v); else coinLine(1, d - 2.4, 4, .5, 1.5); coinLine(1, d + gap * .42, 3, undefined, 1.5); } coinLine(1, b + 3, 9, undefined, 1.5);
-    this.cur = { a, b, side: 0, clean: true, won: false }; this.told = false; if (Boss.nextD < b + 90) Boss.nextD = b + rnd(100, 380); this.nextD = b + rnd(620, 1050); G.spawnD = b + 24; G.powerD = Math.max(G.powerD, G.spawnD);
+    this.cur = { a, b, side: 0, clean: true, won: false }; this.told = false; if (Boss.nextD < b + 90) Boss.nextD = b + rnd(100, 380); this.nextD = b + lejos(rnd(620, 1050)); G.spawnD = b + 24; G.powerD = Math.max(G.powerD, G.spawnD);
   },
   near() { const c = this.cur; return !!c && G.dist > c.a - 170 && G.dist < c.b + 8; },
   /* el carril del medio está cerrado mientras dura la isla */

@@ -22,7 +22,7 @@ Object.assign(Boss, {
   calmDown() { this.acts = []; this.left = 0; this.zaps.forEach(z => { z.m.visible = false; z.t = 0; }); },
   reset() { bossCore.reset.call(this); this.calmDown(); Object.assign(this, { lunge: 0, recoil: 0, dizzy: 0, focus: 0, last: '', fromT: -9, lane0: 0 }); this.cue(''); },
   start() { bossCore.start.call(this); this.calmDown(); this.lane0 = P.lane; this.last = ''; },
-  z() { return 14.6 + G.speed * .15; },
+  z() { return 14.6 + Math.min(G.speed, 44) * .15; },
   /* Cartel corto con lo que hay que hacer */
   cue(s, good) { const e = $('jefe-aviso'); if (s === this.cueNow) return; this.cueNow = s; e.hidden = !s; e.classList.toggle('bien', !!good); e.textContent = s; if (s) replay(e, 'va'); },
   /* ---- Ataques nuevos ---- */

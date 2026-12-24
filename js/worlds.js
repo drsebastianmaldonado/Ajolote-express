@@ -83,8 +83,8 @@ const Route = {
     if (!this.bag.length) this.bag = shuffle(Town.worlds()); // una bolsa con los mundos abiertos: salen todos antes de repetir
     const first = this.once !== undefined ? this.once : save.world; if (!prev && first >= 0) { this.once = undefined; z = first; this.bag = this.bag.filter(i => i !== z); } else { if (prev && this.bag[0] === prev.z) this.bag.push(this.bag.shift()); z = this.bag.shift(); }
     do time = pick(TIMES); while (prev && prev.time === time);
-    const a = prev ? prev.b : 0, need = 330 + Mech.len(z, speedAt(a + 300)); // siempre cabe el tramo especial del mundo
-    this.legs.push({ z, time, a, b: a + Math.ceil(Math.max(rnd(440, 760), need) / 40) * 40 });
+    const a = prev ? prev.b : 0, need = lejos(330, speedAt(a + 300)) + Mech.len(z, speedAt(a + 300)); // siempre cabe el tramo especial del mundo
+    this.legs.push({ z, time, a, b: a + Math.ceil(Math.max(lejos(rnd(440, 760), speedAt(a)), need) / 40) * 40 });
   },
   index(d) { while (!this.legs.length || this.legs[this.legs.length - 1].b <= d) this.add(); let i = this.legs.length - 1; while (i > 0 && this.legs[i].a > d) i--; return i; },
   at(d) { return this.legs[this.index(d)]; },

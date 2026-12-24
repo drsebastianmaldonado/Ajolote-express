@@ -21,7 +21,7 @@ const Events = {
     const [title, text, dur] = this.INFO[id]; Object.assign(this, { id, left: dur, dur, tick: 0, catch: 0, last: id, lane: P.lane, x: P.x, turn: 1.2 });
     toast(title); hint(text); Sound.play('power'); if (id === 'turbo') { P.turbo = dur; P.chase = 0; heronShow = 0; } $('t-evento').firstElementChild.textContent = { turbo: 'Turbo', lluvia: 'Lluvia de flores', colibri: 'Colibrí atrapado' }[id];
   },
-  end() { if (this.id === 'turbo') { P.turbo = 0; P.grace = Math.max(P.grace, 1.3); } this.id = ''; this.left = 0; this.nextD = G.dist + rnd(480, 720); },
+  end() { if (this.id === 'turbo') { P.turbo = 0; P.grace = Math.max(P.grace, 1.3); } this.id = ''; this.left = 0; this.nextD = G.dist + lejos(rnd(480, 720)); },
   step(dt) {
     if (!this.id) {
       if (G.dist < this.nextD || Boss.on || P.flying || Mech.near()) return;

@@ -90,7 +90,7 @@ Object.assign(Events, {
     const id = this.id, held = this.hold; if (id === 'gigante') { P.grace = Math.max(P.grace, 1.4); Boss.quiet = G.t + .2; }
     if (id === 'rival' && this.left <= 0) { if (this.mine > this.theirs) { stats.coins += 80; G.score += 1000 * baseMult(); toast('¡Le ganaste a Rayo! +80 flores'); Sound.play('mission'); parts.burst(P.x, P.y + 1.5, -1, C_PARTY, 50, 8, .15, 1.1); } else hint(`Rayo ganó ${this.theirs} a ${this.mine}. ¡Ya habrá revancha!`); }
     if (id === 'patos' && this.left <= 0) { stats.coins += 40; toast('¡Pasaron todos! +40 flores'); Sound.play('letter'); }
-    evBase.end.call(this); this.pend = ''; if (held) { this.hold = false; if (!Boss.on) G.spawnD = G.dist + 62; }
+    evBase.end.call(this); this.pend = ''; if (held) { this.hold = false; if (!Boss.on) G.spawnD = G.dist + lejos(62); }
   },
   bar() { return evBase.bar.call(this); },
   step(dt) {
@@ -103,11 +103,11 @@ Object.assign(Events, {
     }
     if (id === 'patos') {
       for (const o of obs) if (o.id === 'pato') { o.d -= 9 * dt; o.m.position.z = -o.d; o.m.position.y = Math.abs(Math.sin(G.t * 9 + o.d)) * .14; o.m.rotation.z = Math.sin(G.t * 9 + o.d) * .12; if (Math.random() < .2) parts.emit(o.lane * LANE + rnd(-.4, .4), .2, -rel(o), rnd(-1, 1), rnd(1, 2.4), rnd(1, 4), U.uFoam.value, .1, .4); }
-      if ((this.wave -= dt) <= 0 && this.left > 2.6) { this.wave = rnd(1.15, 1.6); const free = pick([-1, 0, 1]), d = G.dist + 78, all = Math.random() < .25; for (const l of [-1, 0, 1]) if (all || l !== free) { addObs('pato', l, d + rnd(0, 1.6)); if (Math.random() < .5) addObs('pato', l, d + 3.1); } if (!all) coinLine(free, d - 34, 5); Sound.play('quack'); }
+      if ((this.wave -= dt) <= 0 && this.left > 2.6) { this.wave = rnd(1.15, 1.6); const free = pick([-1, 0, 1]), d = G.dist + lejos(78), all = Math.random() < .25; for (const l of [-1, 0, 1]) if (all || l !== free) { addObs('pato', l, d + rnd(0, 1.6)); if (Math.random() < .5) addObs('pato', l, d + 3.1); } if (!all) coinLine(free, d - lejos(34), 5); Sound.play('quack'); }
     }
     if (id === 'rival') {
       this.mine = stats.coins - this.base; this.rz = damp(this.rz, 0, 2.4, dt);
-      if ((this.wave -= dt) <= 0 && this.left > 2.4) { this.wave = .82; const [a, b] = shuffle([-1, 0, 1]), d = G.dist + 56; coinLine(a, d, 5); coinLine(b, d, 3); }
+      if ((this.wave -= dt) <= 0 && this.left > 2.4) { this.wave = .82; const [a, b] = shuffle([-1, 0, 1]), d = G.dist + lejos(56); coinLine(a, d, 5); coinLine(b, d, 3); }
       if ((this.think -= dt) <= 0) { this.think = .42; const s = { '-1': 0, 0: 0, 1: 0 }; for (const c of coins) { const r = c.d - G.dist; if (r > 3 && r < 17) s[Math.round(c.x / LANE)]++; } const best = [-1, 0, 1].filter(l => l !== P.lane).sort((p, q) => s[q] - s[p])[0]; if (s[best] > 0 || this.rl === P.lane) this.rl = best; }
       const k = (12 + G.speed * .2) * dt; this.rx += clamp(this.rl * LANE - this.rx, -k, k); for (let i = coins.length - 1; i >= 0; i--) { const c = coins[i]; if (!c.f && Math.abs(c.d - G.dist) < .95 && Math.abs(c.x - this.rx) < 1) { coins.splice(i, 1); this.theirs++; parts.burst(c.x, c.y, -.2, C_GOLD, 4, 2.4, .06, .4); } }
       const t = `Tú ${this.mine} · Rayo ${this.theirs}`; if (t !== this.txt) { this.txt = t; $('t-evento').firstElementChild.textContent = t; }

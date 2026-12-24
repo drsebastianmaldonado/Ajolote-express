@@ -118,7 +118,7 @@ dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14p
 kbd{font:inherit;font-weight:800;background:#fff;border:2px solid var(--noche);border-radius:7px;padding:0 8px;box-shadow:0 2px 0 var(--noche);white-space:nowrap}
 #ayuda li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:2px solid #23173f1f}#ayuda li span:last-child{text-align:right}
 #carga{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#1c8fd0;color:var(--crema);gap:10px;padding:24px;z-index:9}
-#carga h2{font-size:40px}.ready #carga{display:none}
+#carga h2{font-size:40px;animation:cartel 2.4s ease-in-out infinite}#carga img{display:block;width:min(460px,86vw);height:auto}#carga p{font-weight:800;font-size:19px}@media(prefers-reduced-motion:reduce){#carga h2{animation:none}}.ready #carga{display:none}
 @media(max-aspect-ratio:21/20){
  #record{align-items:center}
  :is(#shop,#pueblo){align-items:flex-end;padding:10px}:is(#shop,#pueblo) .card{width:100%;height:56%;padding:14px 16px}
