@@ -1,8 +1,10 @@
 'use strict';
-/* Versión para la tienda: aquí no hay menú de administrador ni vitrina con precios de ejemplo. */
-const Admin = { run: false, begin() {}, guard: () => false, before() {}, after() {}, open() {}, enter() {} };
+/* Versión para la tienda: aquí no hay menú de administrador ni vitrina con precios de ejemplo.
+   Al armar la app se le agrega adelante el ajolote Comando, sacado de js/admin.js, para poder recibirlo de regalo. */
+const Admin = { run: false, begin() {}, guard: () => false, before() {}, after() {}, open() {}, enter() {}, open_: false, draw() {}, msg() {} };
 for (const q of ['[data-do=admin]', '[data-tab=premium]']) document.querySelectorAll(q).forEach(e => e.remove());
-document.getElementById('admin').innerHTML = '';
+document.getElementById('admin').innerHTML = '<div class="card"><div id="ad-lista" hidden></div></div>'; // vacío: los regalos que llegan lo buscan
+{ const L = Shop.list; Shop.list = function (t) { return L.call(this, t).filter(o => !o.d.admin || o.own); }; } // Comando solo se ve si te lo regalaron
 { const a = document.createElement('a'); a.href = 'https://drsebastianmaldonado.github.io/Ajolote-express/privacidad.html'; a.textContent = 'Política de privacidad'; a.className = 'chica'; a.style.cssText = 'display:block;text-align:center;margin-top:14px;color:inherit'; document.querySelector('#ayuda .card').append(a); }
 
 /* Compartir usa la ventana de Android */

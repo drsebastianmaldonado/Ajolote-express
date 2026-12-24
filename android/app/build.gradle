@@ -8,6 +8,7 @@ if (archivo.exists()) archivo.withInputStream { clave.load(it) }
 // Copia el juego adentro de la app, sin el menú de administrador, y cambia lo que se bajaba de internet por copias locales.
 def juego = tasks.register('juego', Sync) {
   inputs.property('ver', ver)
+  inputs.file(rootProject.file('../js/admin.js'))
   into layout.buildDirectory.dir('juego')
   filteringCharset = 'UTF-8'
   from(rootProject.file('..')) {
@@ -25,6 +26,11 @@ def juego = tasks.register('juego', Sync) {
   from(rootProject.file('extra')) { into 'juego' }
   doLast {
     for (f in ['js/three.min.js', 'js/admin.js', 'fuentes/fuentes.css']) if (!new File(destinationDir, 'juego/' + f).exists()) throw new GradleException('Falta ' + f)
+    // de js/admin.js solo entra el dibujo de Comando: ni el código secreto ni los trucos
+    def todo = rootProject.file('../js/admin.js').getText('UTF-8'), corte = todo.indexOf('/* ---------- Código y comandos'), a = new File(destinationDir, 'juego/js/admin.js')
+    if (corte < 0) throw new GradleException('No se encontró dónde termina Comando en js/admin.js')
+    def piel = todo.substring(0, corte); if (piel.contains('HASH') || !piel.contains("id: 'admin'")) throw new GradleException('El corte de js/admin.js no es el esperado')
+    a.setText(piel + a.getText('UTF-8').replaceFirst("'use strict';", ''), 'UTF-8')
     def h = new File(destinationDir, 'juego/index.html').getText('UTF-8')
     if (h.contains('cdnjs') || h.contains('googleapis')) throw new GradleException('index.html todavía baja cosas de internet')
   }
