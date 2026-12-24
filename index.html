@@ -22,7 +22,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Chango&display=swap">
-<link rel="stylesheet" href="css/style.css?v=41">
+<link rel="stylesheet" href="css/style.css?v=42">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -298,7 +298,16 @@
     <li><span>Trucos en la nieve</span><span><kbd>↑</kbd> <kbd>↓</kbd> en el aire</span></li>
     <li><span>Pausa</span><span><kbd>P</kbd></span></li>
   </ul>
-  <div class="row"><button data-do="askreset">Reiniciar partida</button><button data-do="restore" id="b-recuperar" hidden>Recuperar la anterior</button></div>
+  <div class="row"><button data-do="admin">Código secreto</button><button data-do="askreset">Reiniciar partida</button><button data-do="restore" id="b-recuperar" hidden>Recuperar la anterior</button></div>
+</div></section>
+
+<section id="admin" class="modal" hidden><div class="card">
+  <h2>Administrador</h2>
+  <p id="ad-msg" role="status"></p>
+  <div id="ad-puerta"><p>Escribe el código secreto para abrir los comandos.</p>
+    <input id="ad-codigo" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="30" placeholder="AJO-0000-0000-0000" aria-label="Código secreto">
+    <button class="main" data-do="adminok">Entrar</button></div>
+  <div id="ad-lista" hidden></div>
 </div></section>
 
 <section id="cofre" class="modal" hidden><div class="card">
@@ -380,63 +389,64 @@ addEventListener('error', () => {
 }, true);
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/version.js?v=41"></script>
-<script src="js/engine.js?v=41"></script>
-<script src="js/movil.js?v=41"></script>
-<script src="js/models.js?v=41"></script>
-<script src="js/characters.js?v=41"></script>
-<script src="js/maps.js?v=41"></script>
-<script src="js/boats.js?v=41"></script>
-<script src="js/post.js?v=41"></script>
-<script src="js/boss.js?v=41"></script>
-<script src="js/boards.js?v=41"></script>
-<script src="js/audio.js?v=41"></script>
-<script src="js/worlds.js?v=41"></script>
-<script src="js/extras.js?v=41"></script>
-<script src="js/mechs.js?v=41"></script>
-<script src="js/mechfx.js?v=41"></script>
-<script src="js/tracks.js?v=41"></script>
-<script src="js/bossfx.js?v=41"></script>
-<script src="js/bossplus.js?v=41"></script>
-<script src="js/caida.js?v=41"></script>
-<script src="js/carpa.js?v=41"></script>
-<script src="js/carpafx.js?v=41"></script>
-<script src="js/town.js?v=41"></script>
-<script src="js/townfx.js?v=41"></script>
-<script src="js/navidad.js?v=41"></script>
-<script src="js/reto.js?v=41"></script>
-<script src="js/feria.js?v=41"></script>
-<script src="js/premium.js?v=41"></script>
-<script src="js/luz.js?v=41"></script>
-<script src="js/marcador.js?v=41"></script>
-<script src="js/caminos.js?v=41"></script>
-<script src="js/desierto.js?v=41"></script>
-<script src="js/futuro.js?v=41"></script>
-<script src="js/terrazas.js?v=41"></script>
-<script src="js/mina.js?v=41"></script>
-<script src="js/espacio.js?v=41"></script>
-<script src="js/decorado.js?v=41"></script>
-<script src="js/poderes.js?v=41"></script>
-<script src="js/carrera.js?v=41"></script>
-<script src="js/objetos.js?v=41"></script>
-<script src="js/nombre.js?v=41"></script>
-<script src="js/online.js?v=41"></script>
-<script src="js/amigos.js?v=41"></script>
-<script src="js/pistas.js?v=41"></script>
-<script src="js/disfraces.js?v=41"></script>
-<script src="js/tablas.js?v=41"></script>
-<script src="js/armario.js?v=41"></script>
-<script src="js/real.js?v=41"></script>
-<script src="js/prisma.js?v=41"></script>
-<script src="js/cajas.js?v=41"></script>
-<script src="js/pausa.js?v=41"></script>
-<script src="js/eclipse.js?v=41"></script>
-<script src="js/ruleta.js?v=41"></script>
-<script src="js/menu.js?v=41"></script>
-<script src="js/lobby.js?v=41"></script>
-<script src="js/logros.js?v=41"></script>
-<script src="js/pase.js?v=41"></script>
-<script src="js/game.js?v=41"></script>
+<script src="js/version.js?v=42"></script>
+<script src="js/engine.js?v=42"></script>
+<script src="js/movil.js?v=42"></script>
+<script src="js/models.js?v=42"></script>
+<script src="js/characters.js?v=42"></script>
+<script src="js/maps.js?v=42"></script>
+<script src="js/boats.js?v=42"></script>
+<script src="js/post.js?v=42"></script>
+<script src="js/boss.js?v=42"></script>
+<script src="js/boards.js?v=42"></script>
+<script src="js/audio.js?v=42"></script>
+<script src="js/worlds.js?v=42"></script>
+<script src="js/extras.js?v=42"></script>
+<script src="js/mechs.js?v=42"></script>
+<script src="js/mechfx.js?v=42"></script>
+<script src="js/tracks.js?v=42"></script>
+<script src="js/bossfx.js?v=42"></script>
+<script src="js/bossplus.js?v=42"></script>
+<script src="js/caida.js?v=42"></script>
+<script src="js/carpa.js?v=42"></script>
+<script src="js/carpafx.js?v=42"></script>
+<script src="js/town.js?v=42"></script>
+<script src="js/townfx.js?v=42"></script>
+<script src="js/navidad.js?v=42"></script>
+<script src="js/reto.js?v=42"></script>
+<script src="js/feria.js?v=42"></script>
+<script src="js/premium.js?v=42"></script>
+<script src="js/luz.js?v=42"></script>
+<script src="js/marcador.js?v=42"></script>
+<script src="js/caminos.js?v=42"></script>
+<script src="js/desierto.js?v=42"></script>
+<script src="js/futuro.js?v=42"></script>
+<script src="js/terrazas.js?v=42"></script>
+<script src="js/mina.js?v=42"></script>
+<script src="js/espacio.js?v=42"></script>
+<script src="js/decorado.js?v=42"></script>
+<script src="js/poderes.js?v=42"></script>
+<script src="js/carrera.js?v=42"></script>
+<script src="js/objetos.js?v=42"></script>
+<script src="js/nombre.js?v=42"></script>
+<script src="js/online.js?v=42"></script>
+<script src="js/amigos.js?v=42"></script>
+<script src="js/pistas.js?v=42"></script>
+<script src="js/disfraces.js?v=42"></script>
+<script src="js/tablas.js?v=42"></script>
+<script src="js/armario.js?v=42"></script>
+<script src="js/real.js?v=42"></script>
+<script src="js/prisma.js?v=42"></script>
+<script src="js/cajas.js?v=42"></script>
+<script src="js/pausa.js?v=42"></script>
+<script src="js/eclipse.js?v=42"></script>
+<script src="js/ruleta.js?v=42"></script>
+<script src="js/menu.js?v=42"></script>
+<script src="js/lobby.js?v=42"></script>
+<script src="js/logros.js?v=42"></script>
+<script src="js/pase.js?v=42"></script>
+<script src="js/admin.js?v=42"></script>
+<script src="js/game.js?v=42"></script>
 <script>
 /* App instalable: guarda el juego para jugar sin internet */
 if ('serviceWorker' in navigator && location.hostname !== 'localhost') { const had = !!navigator.serviceWorker.controller; let done = false; addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

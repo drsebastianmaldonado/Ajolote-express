@@ -202,7 +202,7 @@ function startRun() {
   Sound.init(); Sound.play('click'); if (Town.open) Town.leave(); resetWorld(G.state !== 'menu'); Daily.prep(); Race.prep(); // desde el menú se empieza en el mundo que se está viendo
   Object.assign(G, { podium: false, best0: save.best, rec: false, state: 'play', time: 0, speed: START_V, score: 0, revives: 0, over: 0 });
   Object.assign(P, { lane: 0, x: 0, y: 0, vy: 0, ground: true, slide: 0, grace: 0, chase: 0, stumble: 0, flying: false, shield: 0, queued: 0 });
-  for (const k in stats) stats[k] = 0; Logros.start(); for (const k in timers) timers[k] = 0;
+  for (const k in stats) stats[k] = 0; Logros.start(); Admin.begin(); for (const k in timers) timers[k] = 0;
   missionDone = save.done.slice(); heronShow = 2.6; Sound.play('heron');
   if (save.runs < 2 && !Daily.active && !Race.active) { // las dos primeras carreras enseñan los controles
     addObs('low0', -1, 44); addObs('low1', 0, 44); addObs('low0', 1, 44); coinArc(0, 44, 14);
@@ -215,7 +215,7 @@ function startRun() {
 }
 function crash(caught) {
   if (G.state !== 'play') return;
-  if (Extra.save()) return; if (Race.active) { Race.bump(); return; }
+  if (Admin.guard() || Extra.save()) return; if (Race.active) { Race.bump(); return; }
   Logros.clean = false; if (Fork.cur) Fork.cur.clean = false; Combo.reset();
   if (P.shield > 0 && P.hits > 0) { P.hits--; Sound.play('pop'); hint('¡La tabla aguantó! Le queda un choque'); clearAhead(16); P.grace = 1.4; P.chase = 0; G.shake = .35; return; }
   if (P.shield > 0) { P.shield = 0; Sound.play('pop'); toast('¡Te salvó la tabla!'); parts.burst(P.x, P.y + .3, 0, [lin(Board.def.c1), lin(Board.def.c2)], 34, 6, .17, .9); clearAhead(16); P.grace = 1.4; P.chase = 0; G.shake = .35; return; }
@@ -255,7 +255,7 @@ function offerRevive() {
 }
 function goalLine() { const g = Town.goal(); $('r-pueblo').textContent = !g ? '' : save.coins >= g.cost ? `Ya puedes construir: ${TOWN[g.z].parts[g.i][0]}` : `Te faltan ${fmt(g.cost - save.coins)} flores para ${TOWN[g.z].parts[g.i][0].toLowerCase()}`; }
 function finish(quiet) {
-  G.state = 'over'; clearInterval(reviveTimer);
+  G.state = 'over'; clearInterval(reviveTimer); Admin.before();
   const s = Math.floor(G.score), old = save.best, record = s > old;
   save.best = Math.max(save.best, s); save.bestDist = Math.max(save.bestDist, Math.floor(stats.dist)); save.coins += stats.coins; save.done = missionDone.slice();
   $('r-title').textContent = record ? '¡Nuevo récord!' : 'Fin del reparto';
@@ -263,7 +263,7 @@ function finish(quiet) {
   missionList('r-missions'); goalLine();
   const up = save.done.every(Boolean); if (up) { save.level++; save.done = [false, false, false]; Sound.play('mission'); }
   $('r-level').textContent = up ? `¡Misiones completas! Tu multiplicador sube a x${baseMult()}` : '';
-  { const n = stats.canes || 0; $('r-bastones').hidden = !n; $('r-canes').textContent = fmt(n); } Daily.result(); Logros.finish();
+  { const n = stats.canes || 0; $('r-bastones').hidden = !n; $('r-canes').textContent = fmt(n); } Daily.result(); Logros.finish(); Admin.after();
   store(); const next = () => { goalLine(); if (record && s > 0 && quiet !== true && !Daily.active) Party.start(old, s); else show('over'); }; if (quiet !== true && save.boxes.length) Caja.open(next); else next();
 }
 
@@ -539,7 +539,7 @@ function draw(dt, moved) {
 
 /* ---------- Interfaz ---------- */
 const icon = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const VIEWS = ['menu', 'hud', 'pausa', 'over', 'revive', 'shop', 'misiones', 'ayuda', 'cofre', 'album', 'record', 'pueblo', 'abierto', 'reinicio', 'desafio', 'logros', 'cajas', 'carrera', 'llegada', 'sala', 'amigos', 'ruleta', 'rangos', 'nombre', 'pase'];
+const VIEWS = ['menu', 'hud', 'pausa', 'over', 'revive', 'shop', 'misiones', 'ayuda', 'cofre', 'album', 'record', 'pueblo', 'abierto', 'reinicio', 'desafio', 'logros', 'cajas', 'carrera', 'llegada', 'sala', 'amigos', 'ruleta', 'rangos', 'nombre', 'pase', 'admin'];
 function show(v) {
   document.body.dataset.view = v; VIEWS.forEach(n => { $(n).hidden = n !== v; });
   if (v === 'menu') { Menu.draw(); }
@@ -616,7 +616,7 @@ function pause() { if (G.state !== 'play' || Race.ranked) return; /* el competit
 function resume() { if (G.state !== 'pause' || Upright.sideways() || Pause.count > 0) return; Pause.leave(); }
 function goOn() { G.state = 'play'; show('hud'); hud(true); Sound.setMusic(.5); }
 function toMenu() {
-  Daily.stop(); Race.stop();
+  Admin.after(); Daily.stop(); Race.stop();
   resetWorld(); Object.assign(P, { x: 0, y: 0, lane: 0, shield: 0, grace: 0, flying: false, slide: 0, ground: true, chase: 0 });
   G.podium = false; G.state = 'menu'; G.cam = 0; G.speed = START_V; wear(save.skin); show('menu'); Sound.setMusic(.28);
 }
@@ -635,7 +635,7 @@ function loadGame(text) {
 }
 const DO = {
   foto() { Pause.photo(); }, ruleta() { Wheel.won = null; show('ruleta'); }, girar() { Wheel.spin(); }, rangos() { show('rangos'); }, tirar() { Gear.use(); }, rendir() { Race.giveUp(); }, skins() { tab = 'ajolotes'; DO.shop(); }, boards() { tab = 'tablas'; DO.shop(); }, season() { tab = 'navidad'; DO.shop(); }, skinprev() { Menu.swap(-1); }, skinnext() { Menu.swap(1); }, openbox() { Caja.tap(); }, boxes() { if (G.state !== 'menu') toMenu(); Caja.open(() => toMenu()); }, rerun() { if (G.state !== 'pause') return; Pause.stop(); finish(true); DO.again(); },
-  askreset() { show('reinicio'); },
+  admin() { Admin.open(); }, adminok() { Admin.enter(); }, askreset() { show('reinicio'); },
   reset() { try { localStorage.setItem(BACKUP_KEY, JSON.stringify(save)); } catch (e) { /* sin almacenamiento */ } loadGame(FRESH); },
   restore() { const old = backup(); if (!old) return; try { localStorage.removeItem(BACKUP_KEY); } catch (e) { /* sin almacenamiento */ } loadGame(old); },
   race() { show('carrera'); }, racego() { Race.online || Race.ranked ? Online.again() : Race.play(); }, bots() { Race.stop(); Race.play(); }, online() { Online.find(); }, nick() { Names.open(); }, nombreok() { Names.save(); }, nombreazar() { Names.random(); }, nombresale() { show(Names.from); }, amigos() { Amigos.open(); }, amigosale() { Amigos.close(); }, agregar() { Amigos.add(); }, micodigo() { Amigos.share(); }, crear() { Online.create(); }, entrar() { Online.join(); }, empezar() { Online.press(); }, compartir() { Online.share(); }, salasale() { Online.leave(); show('carrera'); }, play() { Daily.stop(); Race.stop(); startRun(); }, again() { Race.active ? Race.online || Race.ranked ? Online.again() : Race.play() : Daily.active ? Daily.play() : startRun(); }, daily() { show('desafio'); }, dailygo() { Daily.play(); }, pause, resume, skip: finish, board: useBoard,
