@@ -1,7 +1,7 @@
 'use strict';
 /* Versión del juego. Al abrirlo, y cada tanto en el menú, pregunta cuál es la última; si esta quedó vieja, se recarga sola.
    Para publicar un cambio: subir el número aquí, en sw.js y en los ?v= de index.html (tienen que ser iguales). */
-const VER = 58;
+const VER = 59;
 const Update = {
   next: 0, busy: false,
   async latest() { if (!/^https?:$/.test(location.protocol)) return VER; const c = new AbortController(), t = setTimeout(() => c.abort(), 5000); try { const r = await fetch('sw.js?t=' + Date.now(), { cache: 'no-store', signal: c.signal }), m = r.ok && /ajolote-v(\d+)/.exec(await r.text()); return m ? +m[1] : VER; } catch (e) { return VER; } finally { clearTimeout(t); } },

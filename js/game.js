@@ -675,15 +675,29 @@ let refitT = 0; // al girar, iPhone avisa antes de tener la medida final: se rep
 addEventListener('resize', () => { refit(); clearTimeout(refitT); refitT = setTimeout(() => { if (canvas.width !== Math.floor(innerWidth * ratio) || canvas.height !== Math.floor(innerHeight * ratio)) refit(); }, 350); }); document.addEventListener('fullscreenchange', () => { refit(); labels(); });
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); pause(); });
 canvas.addEventListener('webglcontextrestored', () => setTimeout(refit, 50));
-let last = 0, slow = 0, frames = 0;
+let last = 0;
+/* Calidad adaptable. Mide tandas de 100 cuadros, sin contar los tirones sueltos, y baja un escalón si el equipo va lento: algo de nitidez, el resplandor, las sombras y otro poco de nitidez.
+   Nunca llega a verse pixelado. Si bajar todo no sirvió (por ejemplo, el ahorro de batería limita a 30 cuadros), vuelve a lo más nítido y ahí se queda; si fue algo pasajero, en el menú vuelve a subir. */
+const Quality = {
+  max: ratio, i: 0, list: [], base: 0, times: [], skip: 240, good: 0, tries: 0, up: false, locked: false,
+  init() { const a = Math.min(this.max, 1.6), b = Math.min(this.max, 1.4); this.list = [[this.max, 1, 1], ...(a < this.max ? [[a, 1, 1]] : []), [a, 0, 1], [a, 0, 0], ...(b < a ? [[b, 0, 0]] : [])]; },
+  set(i) {
+    const [r, glow, shade] = this.list[this.i = i]; this.times = []; this.skip = 30; this.good = 0; const on = !!glow && renderer.capabilities.isWebGL2; key.castShadow = !!shade;
+    if (Post.on && !on) Post.off(); const back = on && !Post.on; if (back) Post.on = true; if (back || r !== ratio) { ratio = r; refit(); }
+  },
+  tick(real) {
+    if (this.locked || real >= .2 || G.state === 'pause') return; if (this.skip > 0) { this.skip--; return; } if (this.times.push(real) < 100) return;
+    const s = this.times.sort((a, b) => a - b).slice(0, 85), m = s.reduce((a, b) => a + b, 0) / s.length, end = this.list.length - 1; this.times = [];
+    if (m > .0215) { if (this.i === 0) this.base = m; if (this.up) { this.up = false; this.tries++; } this.good = 0; if (this.i < end) this.set(this.i + 1); else if (m > this.base * .9) { this.locked = true; this.set(0); } return; }
+    if (this.i > 0 && this.tries < 2 && ++this.good >= 3 && G.state === 'menu') { this.up = true; this.set(this.i - 1); }
+  }
+};
+Quality.init();
 function frame(t) {
   requestAnimationFrame(frame);
   const real = (t - last) / 1000; last = t; if (real > .5 || real <= 0) { if (real > .5) Race.missed(real); return; }
   if (G.state !== 'pause') update(Math.min(real, .05)); else Pause.draw(Math.min(real, .05));
-  if (++frames > 90 && real < .2) { // si el equipo va lento: primero baja de 2 a 1,3 de nitidez, luego quita el resplandor, luego las sombras y solo al final se ve menos nítido
-    slow = lerp(slow, real, .03);
-    if (slow > .0195) { slow = .012; frames = 0; if (ratio > 1.31) { ratio = Math.max(1.3, ratio * .8); size(); } else if (Post.on) Post.off(); else if (key.castShadow) key.castShadow = false; else if (ratio > .86) { ratio = Math.max(.85, ratio * .8); size(); } }
-  }
+  Quality.tick(real);
 }
 function boot() {
   Town.migrate(); Rank.quit(); Rank.grant(); Logros.init(); size(); wear(save.skin); BOARDS.forEach(b => Board.pick(b.id)); Board.pick(save.board); labels(); resetWorld();
