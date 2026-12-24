@@ -110,6 +110,15 @@ const FITS = {}, COAT = {}, PACK = {};
 const botHead = (x, y, z) => ell(x, y, z, 0, .3, .01, .468, .345, .392);
 const simple = f => { const d = DETAIL; DETAIL = 1; try { return f(); } finally { DETAIL = d; } };
 function makeLotl(s) { const d = DETAIL; if (s.medallas || s.galaxia || s.liso) DETAIL = Math.min(1, d); FINE = DETAIL; try { return sculptLotl(s); } finally { FINE = 0; DETAIL = d; } } // Prisma tiene dibujo en todo el cuerpo: con un nivel le alcanza
+/* papalote que se abre al volar */
+function makeKite(root) {
+  const kite = new Geo();
+  kite.add(prism([[0, .95], [.85, .1], [0, .1]], .05), '#ffc42e', [0, 0, 0], { shade: 1 }); kite.add(prism([[0, .95], [-.85, .1], [0, .1]], .05), '#ff4f79', [0, 0, 0], { shade: 1 }); kite.add(prism([[0, .1], [.85, .1], [0, -1.1]], .05), '#ff7a4d', [0, 0, 0], { shade: 1 }); kite.add(prism([[0, .1], [0, -1.1], [-.85, .1]], .05), '#14b1a8', [0, 0, 0], { shade: 1 });
+  kite.add(box(.05, 2.1, .06, .01), '#fff6e4', [0, -.07, -.03], { shade: 1 }); kite.add(box(1.72, .05, .06, .01), '#fff6e4', [0, .1, -.03], { shade: 1 });
+  for (let i = 0; i < 5; i++) for (const k of [-1, 1]) kite.add(ball(1, 8), ['#ffc42e', '#14b1a8', '#ff4f79'][i % 3], [Math.sin(i * 1.4) * .12 + k * .08, -1.3 - i * .24, 0], { s: [.1, .06, .04], r: [0, 0, k * .5] });
+  for (const k of [-1, 1]) kite.add(cyl(.012, .012, 1.5, 4), '#fff6e4', [k * .2, -.85, -.5], { r: [.85, 0, k * .12] });
+  const kiteM = kite.mesh(); kiteM.position.set(0, 2.15, -.35); kiteM.rotation.x = -1.05; kiteM.scale.setScalar(.8); kiteM.visible = false; root.add(kiteM); return kiteM;
+}
 function sculptLotl(s) {
   const F = FITS[s.fit], coat = COAT[s.coat];
   const root = new T.Group(), body = new T.Group(); root.add(body);
@@ -241,12 +250,7 @@ function sculptLotl(s) {
     tail.push(g); parent = g;
   });
 
-  const kite = new Geo();
-  kite.add(prism([[0, .95], [.85, .1], [0, .1]], .05), '#ffc42e', [0, 0, 0], { shade: 1 }); kite.add(prism([[0, .95], [-.85, .1], [0, .1]], .05), '#ff4f79', [0, 0, 0], { shade: 1 }); kite.add(prism([[0, .1], [.85, .1], [0, -1.1]], .05), '#ff7a4d', [0, 0, 0], { shade: 1 }); kite.add(prism([[0, .1], [0, -1.1], [-.85, .1]], .05), '#14b1a8', [0, 0, 0], { shade: 1 });
-  kite.add(box(.05, 2.1, .06, .01), '#fff6e4', [0, -.07, -.03], { shade: 1 }); kite.add(box(1.72, .05, .06, .01), '#fff6e4', [0, .1, -.03], { shade: 1 });
-  for (let i = 0; i < 5; i++) for (const k of [-1, 1]) kite.add(ball(1, 8), ['#ffc42e', '#14b1a8', '#ff4f79'][i % 3], [Math.sin(i * 1.4) * .12 + k * .08, -1.3 - i * .24, 0], { s: [.1, .06, .04], r: [0, 0, k * .5] });
-  for (const k of [-1, 1]) kite.add(cyl(.012, .012, 1.5, 4), '#fff6e4', [k * .2, -.85, -.5], { r: [.85, 0, k * .12] });
-  const kiteM = kite.mesh(); kiteM.position.set(0, 2.15, -.35); kiteM.rotation.x = -1.05; kiteM.scale.setScalar(.8); kiteM.visible = false; root.add(kiteM);
+  const kiteM = makeKite(root);
   root.scale.setScalar(1.12);
   return { shine: s.shine, led, root, body, head, eyes, gills, arms, legs, tail, tails, kite: kiteM, ph: 0, flip: 0, blink: 2 };
 }
