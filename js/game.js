@@ -673,9 +673,9 @@ function frame(t) {
   requestAnimationFrame(frame);
   const real = (t - last) / 1000; last = t; if (real > .5 || real <= 0) { if (real > .5) Race.missed(real); return; }
   if (G.state !== 'pause') update(Math.min(real, .05)); else Pause.draw(Math.min(real, .05));
-  if (++frames > 90 && real < .2) { // si el equipo va lento, baja la resolución y luego las sombras
+  if (++frames > 90 && real < .2) { // si el equipo va lento: primero baja de 2 a 1,3 de nitidez, luego quita el resplandor, luego las sombras y solo al final se ve menos nítido
     slow = lerp(slow, real, .03);
-    if (slow > .0195) { slow = .012; frames = 0; if (Post.on && ratio <= 1.01) Post.off(); else if (ratio > .9) { ratio = Math.max(.85, ratio * .8); size(); } else key.castShadow = false; }
+    if (slow > .0195) { slow = .012; frames = 0; if (ratio > 1.31) { ratio = Math.max(1.3, ratio * .8); size(); } else if (Post.on) Post.off(); else if (key.castShadow) key.castShadow = false; else if (ratio > .86) { ratio = Math.max(.85, ratio * .8); size(); } }
   }
 }
 function boot() {

@@ -13,13 +13,16 @@ const fuse = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; retu
 
 const AX = new V3(1, 0, 0), AY = new V3(0, 1, 0);
 /* Convierte f(x,y,z) en malla (redes de superficie) y la pinta con paint(x,y,z) -> [r,g,b,brillo] */
+/* Nivel de detalle de la pintura: mientras se arma un ajolote, los triángulos que cruzan un cambio de color se parten en otros más finos */
+let FINE = 0, DETAIL = 2; // DETAIL: 2 para el que se ve de cerca, 1 para los rivales
 Geo.prototype.sculpt = function (f, paint, min, max, h) {
+  const fine = FINE, brush = h * .42 / (1 << fine);
   const n = [0, 1, 2].map(i => Math.ceil((max[i] - min[i]) / h) + 1), [nx, ny, nz] = n, st = [1, nx, nx * ny], v = new Float32Array(nx * ny * nz), id = new Int32Array(v.length).fill(-1), P = [], N = [], C = [];
   for (let k = 0, i = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let q = 0; q < nx; q++, i++) v[i] = f(min[0] + q * h, min[1] + j * h, min[2] + k * h);
   const off = [0, 1, nx, nx + 1, nx * ny, nx * ny + 1, nx * ny + nx, nx * ny + nx + 1], e = h * .4;
   // color promediado sobre la superficie alrededor del punto: bordes pintados limpios
   const soft = (x, y, z, g) => {
-    const u = new V3(...g).cross(Math.abs(g[1]) > .8 ? AX : AY).normalize().multiplyScalar(h * .42), w = new V3(...g).cross(u), s = [0, 0, 0, 0];
+    const u = new V3(...g).cross(Math.abs(g[1]) > .8 ? AX : AY).normalize().multiplyScalar(brush), w = new V3(...g).cross(u), s = [0, 0, 0, 0];
     for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = paint(x + u.x * a + w.x * b, y + u.y * a + w.y * b, z + u.z * a + w.z * b, g); for (let i = 0; i < 4; i++) s[i] += (c[i] || 0) / 5; }
     return s;
   };
@@ -32,14 +35,34 @@ Geo.prototype.sculpt = function (f, paint, min, max, h) {
     for (let r = 0; r < 2; r++) { const d = f(x, y, z); g = [f(x + e, y, z) - f(x - e, y, z), f(x, y + e, z) - f(x, y - e, z), f(x, y, z + e) - f(x, y, z - e)]; const l = Math.hypot(...g) || 1; g = g.map(u => u / l); if (!r) { const s = clamp(d, -h * .6, h * .6); x -= g[0] * s; y -= g[1] * s; z -= g[2] * s; } }
     id[i] = P.length; P.push([x, y, z]); N.push(g); C.push(soft(x, y, z, g));
   }
-  const base = this.p.length / 3, put = a => { for (const i of a) this.i.push(base + i); };
-  P.forEach((p, i) => { const c = C[i]; this.p.push(...p); this.n.push(...N[i]); this.c.push(c[0], c[1], c[2]); this.g.push(c[3] || 0); });
+  const base = this.p.length / 3; let tris = []; const put = a => { for (const i of a) tris.push(i); };
   for (let a = 0; a < 3; a++) { const sb = st[(a + 1) % 3], sc = st[(a + 2) % 3];
     for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let q = 1; q < nx - 1; q++) {
       const i = q + j * nx + k * nx * ny, A = v[i] < 0, B = v[i + st[a]] < 0; if (A === B) continue;
       const c = [id[i - sb - sc], id[i - sc], id[i], id[i - sb]]; if (c.includes(-1)) continue;
       put(A ? [c[0], c[1], c[2], c[0], c[2], c[3]] : [c[0], c[2], c[1], c[0], c[3], c[2]]);
     } }
+  const far = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) + Math.abs(a[3] - b[3]) * .5;
+  for (let l = 0; l < fine; l++) { // cada lado se decide una sola vez, así los triángulos vecinos siempre encajan
+    const seen = new Map(), out = [], total = P.length;
+    const cut = (a, b) => {
+      const key = a < b ? a * total + b : b * total + a; let m = seen.get(key); if (m !== undefined) return m; m = -1;
+      const p = P[a], q = P[b], c = C[a], d = C[b], diff = far(c, d);
+      if (diff > .07 || !l) { const x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2, z = (p[2] + q[2]) / 2; let g = [N[a][0] + N[b][0], N[a][1] + N[b][1], N[a][2] + N[b][2]]; const s = Math.hypot(...g) || 1; g = g.map(u => u / s);
+        const e = diff > .07 ? soft(x, y, z, g) : [...paint(x, y, z, g), 0].slice(0, 4); if (diff > .07 || far(e, c.map((u, i) => (u + d[i]) / 2)) > .07) { m = P.length; P.push([x, y, z]); N.push(g); C.push(e); } }
+      seen.set(key, m); return m;
+    };
+    for (let i = 0; i < tris.length; i += 3) {
+      const a = tris[i], b = tris[i + 1], c = tris[i + 2], x = cut(a, b), y = cut(b, c), z = cut(c, a), k = (x >= 0) + (y >= 0) + (z >= 0);
+      if (!k) out.push(a, b, c);
+      else if (k === 3) out.push(a, x, z, x, b, y, z, y, c, x, y, z);
+      else if (k === 1) x >= 0 ? out.push(a, x, c, x, b, c) : y >= 0 ? out.push(a, b, y, a, y, c) : out.push(a, b, z, z, b, c);
+      else x < 0 ? out.push(c, z, y, z, a, b, z, b, y) : y < 0 ? out.push(a, x, z, x, b, c, x, c, z) : out.push(b, y, x, y, c, a, y, a, x);
+    }
+    tris = out;
+  }
+  for (const i of tris) this.i.push(base + i);
+  P.forEach((p, i) => { const c = C[i]; this.p.push(p[0], p[1], p[2]); this.n.push(N[i][0], N[i][1], N[i][2]); this.c.push(c[0], c[1], c[2]); this.g.push(c[3] || 0); });
   return this;
 };
 /* Tubo curvo que se afina, con degradado de color de la base a la punta */
@@ -75,7 +98,9 @@ const spotted = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; let m = 0; fo
 /* disfraces.js agrega aquí trajes, dibujos de piel y cosas para la espalda */
 const FITS = {}, COAT = {}, PACK = {};
 const botHead = (x, y, z) => ell(x, y, z, 0, .3, .01, .468, .345, .392);
-function makeLotl(s) {
+const simple = f => { const d = DETAIL; DETAIL = 1; try { return f(); } finally { DETAIL = d; } };
+function makeLotl(s) { FINE = DETAIL; try { return sculptLotl(s); } finally { FINE = 0; } }
+function sculptLotl(s) {
   const F = FITS[s.fit], coat = COAT[s.coat];
   const root = new T.Group(), body = new T.Group(); root.add(body);
   const col = Object.fromEntries(['skin', 'back', 'belly', 'gill', 'tip', 'iris', 'scarf', 'bag', 'c1', 'c2'].map(k => [k, C3(s[k])])), blush = mix3(col.skin, C3('#ff4f78'), .6), glow = s.gillGlow || 0, dark = C3('#24142b'), white = [1, 1, 1];
@@ -93,7 +118,9 @@ function makeLotl(s) {
     }
   };
   const strap = (x, y, z) => s.free ? 1 : Math.abs((x * .64 + (y - .3) * .77)) - .03;
-  const torsoF = (x, y, z) => { let d = trunk(x, y, z); const o = d; if (wears(x, y, z)) d = o - .02; return Math.min(d, Math.max(o - .036, strap(x, y, z))); };
+  // grosor de la ropa y de la correa, con el borde en rampa para que el relieve no salga dentado
+  const R = .013, NEAR = [[0, 0, 0], [R, 0, 0], [-R, 0, 0], [0, R, 0], [0, -R, 0], [0, 0, R], [0, 0, -R]];
+  const torsoF = (x, y, z) => { const o = trunk(x, y, z); if (Math.abs(o) > .065) return o; let t = 0; for (const n of NEAR) if (wears(x + n[0], y + n[1], z + n[2])) t += .02 / 7; return o - Math.max(t, .036 * sstep(.018, -.012, strap(x, y, z))); };
   const cloth = (x, y, z) => {
     const ax = Math.abs(x), fr = z < 0, a = Math.atan2(x, -z), dot = (px, py, r) => fr && Math.hypot(x - px, y - py) < r; if (F) return F.cloth(x, y, z, col, ax, fr);
     switch (s.fit) {
@@ -106,9 +133,8 @@ function makeLotl(s) {
   };
   joint(body, [0, 0, 0], b => {
     b.sculpt(torsoF, (x, y, z) => {
-      const o = trunk(x, y, z);
-      if (strap(x, y, z) < .006 && o > .026) return mix3(col.bag, white, .1 * sstep(.03, 0, Math.abs(x * .64 + (y - .3) * .77)));
-      if (o > .006 && wears(x, y, z)) return cloth(x, y, z);
+      if (strap(x, y, z) < .004) return mix3(col.bag, white, .1 * sstep(.03, 0, Math.abs(x * .64 + (y - .3) * .77)));
+      if (wears(x, y, z)) return cloth(x, y, z);
       const sk = mix3(col.skin, col.back, sstep(-.05, .22, z) * .8); const sb = mix3(sk, col.belly, sstep(.17, .11, Math.hypot(x, (y - .2) * .75)) * sstep(.02, -.1, z)); return coat ? coat('body', x, y, z, sb, col) : sb;
     }, [-.42, -.14, -.38], [.42, .72, .46], .0145);
     // bufanda con pliegues
@@ -138,12 +164,12 @@ function makeLotl(s) {
     }, [-.56, -.04, -.45], [.56, .72, .47], .0215);
     // boca sonriente con lengua, nariz y cejas
     const face = (x, y) => { let z = -.5; while (skull(x, y, z) > .002 && z < 0) z += .004; return z; };
-    if (s.screen) { dressHead(b, s, face); return; } // la cara va en la pantalla
+    if (s.screen) { FINE = Math.min(1, DETAIL); dressHead(b, s, face); FINE = DETAIL; return; } // la cara va en la pantalla
     const mz = face(0, .15);
     b.sculpt((x, y, z) => Math.max(ell(x, y, z, 0, .175, mz + .004, .088, .07, .03), y - .176 - x * x * 2.4) * .8, (x, y, z) => mix3(C3('#7a1836'), C3('#ff7d92'), sstep(.142, .126, y + x * x * 3)), [-.12, .08, mz - .05], [.12, .22, mz + .06], .0085);
     b.tube([-1, -.6, 0, .6, 1].map(k => [k * .118, .178 + k * k * .034, face(k * .118, .178 + k * k * .034) - .003]), .0095, .0095, '#4a1a2c', '#4a1a2c', { seg: 16, rad: 6 });
     for (const k of [-1, 1]) { b.orb([k * .045, .248, face(k * .045, .248) + .002], [.0115, .009, .008], [0, 0, 0], () => mix3(col.back, dark, .5), 10); b.tube([-1, 0, 1].map(q => { const x = k * (.225 + q * .078), y = .44 + q * .03 + (1 - q * q) * .008; return [x, y, face(x, y) - .006]; }), .021, .01, '#' + lin(s.back).lerp(lin('#24142b'), .62).convertLinearToSRGB().getHexString(), s.back, { seg: 8, rad: 6 }); }
-    dressHead(b, s, face);
+    FINE = Math.min(1, DETAIL); dressHead(b, s, face); FINE = DETAIL;
   });
   /* Mirada decidida: ojos rasgados, pupila alargada y párpado pesado; se cierran para parpadear */
   const EX = .222, EYY = .315, EZ = -.292, YAW = -.42;

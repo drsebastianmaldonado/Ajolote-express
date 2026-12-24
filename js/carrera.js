@@ -7,7 +7,7 @@ const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')
 
 class Racer {
   constructor(skin, name, i) {
-    const own = Race.bots.concat(Race.making).some(b => b.skin.id === skin.id); this.L = !own && Race.looks[skin.id] || makeLotl(skin); Race.looks[skin.id] = this.L; Race.making.push(this); this.skin = skin; this.name = name; if (!this.L.root.parent) scene.add(this.L.root);
+    const own = Race.bots.concat(Race.making).some(b => b.skin.id === skin.id); this.L = !own && Race.looks[skin.id] || simple(() => makeLotl(skin)); Race.looks[skin.id] = this.L; Race.making.push(this); this.skin = skin; this.name = name; if (!this.L.root.parent) scene.add(this.L.root);
     Object.assign(this, { d: i === 2 ? 4.2 : 1.6, lane: [-1, 1, 0][i], y: 0, vy: 0, ground: true, slide: 0, boost: 0, slow: 0, think: rnd(0, .2), done: 0, ph: rnd(0, 9), skill: Math.min(1, [.982, .966, .95][i] + rnd(-.006, .006) + Race.level() * .025) }); /* 1 es tu velocidad: ningún bot corre más rápido que tú sin acelerador */ this.x = this.lane * LANE;
     const c = document.createElement('canvas'); c.width = 256; c.height = 72; const g = c.getContext('2d'); let px = 40; do g.font = `${px}px Chango, sans-serif`; while (g.measureText(name).width > 236 && (px -= 2) > 16); g.textAlign = 'center'; g.lineWidth = 10; g.lineJoin = 'round'; g.strokeStyle = '#23173f'; g.strokeText(name, 128, 50); g.fillStyle = skin.tip; g.fillText(name, 128, 50); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; this.tag = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); this.tag.scale.set(1.9, .53, 1); scene.add(this.tag);
   }
