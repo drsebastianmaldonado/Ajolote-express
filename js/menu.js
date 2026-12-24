@@ -31,27 +31,52 @@ const Menu = {
   mode(dt) {
     const home = document.body.dataset.view === 'menu'; if (home && (this.sayT -= dt) <= 0) this.say(); if (this.party > 0) this.party -= dt;
     if (!Town.open) { const t = G.t; FX.add(0, .06, 0, 3.4 + Math.sin(t * 2) * .2, 3.4, RING, YEL, .35); FX.glow(0, 1.2, 1.6, 6.5, ICE, .16); for (let i = 0; i < 12; i++) { const q = (t * .11 + i / 12) % 1, a = i * 2.4 + t * .25; FX.glow(Math.cos(a) * (1.4 + i % 3 * .5), .2 + q * 3.4, Math.sin(a) * 1.5 + .4, i % 3 ? .2 : .34, i % 2 ? YEL : PNK, Math.sin(q * Math.PI) * .9); } }
-    return showBoard() ? 'surf' : this.party > 0 ? 'fiesta' : 'idle';
+    return this.party > 0 ? 'fiesta' : 'idle';
   }
 };
 
-/* ---------- Tienda: tarjetas con foto; tocar una la prueba y el botón de abajo la compra ---------- */
+/* ---------- Tienda: el puesto del canal, con cartas de madera en fila que se deslizan de lado ---------- */
 const Shop = {
-  sel: { ajolotes: '', tablas: '', navidad: '' },
+  tab: '', TITLE: { ajolotes: 'de <em>ajolotes</em>', tablas: 'de <em>tablas</em>', mejoras: 'de <em>poderes</em>', premium: '<em>premium</em>' },
   list(t) { const own = k => save[k === 's' ? 'skins' : 'boards'], s = Xmas.S(), mine = d => d.canes && (d.season || 'navidad') === s.id, it = (k, d) => ({ k, d, key: k + ':' + d.id, own: own(k).includes(d.id), on: (k === 's' ? save.skin : save.board) === d.id }); return t === 'ajolotes' ? SKINS.filter(d => !d.canes || save.skins.includes(d.id)).map(d => it('s', d)) : t === 'tablas' ? BOARDS.filter(d => !d.canes || save.boards.includes(d.id)).map(d => it('b', d)) : [...SKINS.filter(mine).map(d => it('s', d)), ...BOARDS.filter(mine).map(d => it('b', d))]; },
   /* cosas que no se compran: se ganan por rango o en el pase */
   lock(d) { return d.rank ? `Se gana al llegar a ${RANKS[d.rank].n} 1 en el competitivo` : d.pase ? `Se gana gratis en el nivel ${d.pase} del pase` : d.todo ? 'Se gana al completar todos los logros' : ''; },
   price(o) { if (o.d.todo) return icon('medalla') + 'Logros'; return o.d.rank ? icon('copa') + RANKS[o.d.rank].n : o.d.pase ? icon('pase') + 'Nivel ' + o.d.pase : o.d.canes ? icon(Xmas.S().icon) + o.d.canes : o.d.cost ? icon('flor') + fmt(o.d.cost) : 'Gratis'; },
-  draw(t, row) {
-    const a = this.list(t), cur = a.find(o => o.key === this.sel[t]) || a.find(o => o.on) || a[0]; this.sel[t] = cur.key; const s = Xmas.S(), have = save[s.key], left = Xmas.days();
-    const top = t === 'tablas' ? `<li class="tira">${icon('tabla')}<div><b>Una tabla más</b><small>Te salva de un choque. Tienes ${save.bubbles}</small></div><button data-bub class="${save.coins < 300 ? 'poor' : ''}">${icon('flor')}300</button></li>` : t === 'navidad' ? `<li class="tira">${icon(s.icon)}<div><b>Tienes ${fmt(have)} ${have === 1 ? s.one : s.many}</b><small>Se juntan en ${s.place}: entra por el portal de la carrera. ${left === 1 ? 'Hoy es el último día.' : `Quedan ${left} días.`}</small></div></li>` : '';
-    return top + a.map(o => `<li class="pieza"><button data-ver="${o.key}" aria-pressed="${o === cur}" class="${o.own ? 'mia' : ''}">${o.on ? `<u>${icon('ok')}</u>` : ''}${fig(o.key, o.d.skin || o.d.c1)}<b>${o.d.name}</b><small>${o.on ? 'En uso' : o.own ? 'Tuya' : this.price(o)}</small></button></li>`).join('');
+  /* una carta: nombre, foto, estado o precio, y su botón */
+  plank(c) { return `<li class="carta ${c.cls || ''}"><b>${c.name}</b><div class="foto">${c.pic}</div><small>${c.note}</small>${c.tag ? `<span class="lazo">${c.tag}</span>` : `<strong>${c.price || ''}</strong>`}<button class="${c.btn}" ${c.attr} ${c.off ? 'disabled' : ''}>${c.label}</button></li>`; },
+  item(o) {
+    const d = o.d, lock = !o.own && this.lock(d), poor = !o.own && (d.canes ? save[Xmas.S().key] < d.canes : save.coins < d.cost);
+    return this.plank({ cls: o.on ? 'puesta' : '', name: d.name, pic: fig(o.key, d.skin || d.c1), note: d.note + (o.k === 's' ? giftNote(d.id) : `. Dura ${d.dur}\u00a0s`), tag: o.on ? 'Equipado' : o.own ? 'Desbloqueado' : '', price: this.price(o), attr: `data-${o.k === 's' ? 'skin' : 'board'}="${d.id}"`, btn: o.own ? 'verde' : lock || poor ? 'gris' : 'dorado', off: o.on, label: o.on ? 'En uso' : o.own ? 'Seleccionar' : lock ? 'Cómo se gana' : 'Comprar' });
   },
-  card(t) { const o = this.list(t).find(q => q.key === this.sel[t]); if (!o) return ''; const d = o.d, kind = o.k === 's' ? 'skin' : 'board', poor = !o.own && (this.lock(d) ? true : d.canes ? save[Xmas.S().key] < d.canes : save.coins < d.cost); return `<div><b>${d.name}</b><small>${d.note}${o.k === 's' ? giftNote(d.id) : `. Dura ${d.dur}\u00a0s`}</small></div><button class="main ${poor ? 'poor' : ''}" data-${kind}="${d.id}" ${o.on ? 'disabled' : ''}>${o.on ? 'En uso' : o.own ? 'Usar' : this.price(o)}</button>`; },
-  /* probar sin comprar */
-  look(key) { const [k, id] = key.split(':'); this.sel[tab] = key; if (k === 's') { Xmas.look = 'skin'; if (!lotlCache[id]) $('s-msg').textContent = ''; wear(id); } else { Xmas.look = 'board'; Board.pick(id); } Sound.play('lane'); parts.burst(0, .9, 0, C_PARTY, 12, 3); }
+  power(k) { const n = save.up[k], max = n > 4, c = upCost(k); return this.plank({ name: POWERS[k].name, pic: fig('p:' + k, POWERS[k].color) + `<i class="niveles">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</i>`, note: `${POWERS[k].desc}. Dura ${fmt1(durOf(k))}\u00a0s`, tag: max ? 'Al máximo' : '', price: icon('flor') + fmt(c), attr: `data-up="${k}"`, btn: max ? 'verde' : c > save.coins ? 'gris' : 'dorado', off: max, label: max ? 'Completo' : 'Mejorar' }); },
+  draw(t) {
+    if (t === 'mejoras') return Object.keys(save.up).map(k => this.power(k)).join('');
+    if (t === 'premium') return PREMIUM.map(p => this.plank({ name: p.name, pic: `<span class="chip" style="background:${p.c1};border-color:${p.c2}"></span>`, note: p.note, price: p.price, attr: 'data-pronto', btn: 'gris', off: true, label: 'Pronto' })).join('');
+    const one = t === 'tablas' ? this.plank({ name: 'Una tabla más', pic: icon('tabla'), note: `Te salva de un choque. Tienes ${save.bubbles}`, price: icon('flor') + 300, attr: 'data-bub', btn: save.coins < 300 ? 'gris' : 'dorado', label: 'Comprar' }) : '';
+    return one + this.list(t).map(o => this.item(o)).join('');
+  },
+  note(t) { if (t === 'premium') return 'Próximamente. Es una muestra: no se puede comprar, no se cobra nada y los precios son de ejemplo.'; if (t !== 'navidad') return ''; const s = Xmas.S(), left = Xmas.days(); return `Los ${s.many} se juntan en ${s.place}: entra por el portal de la carrera. ${left === 1 ? 'Hoy es el último día.' : `Quedan ${left} días.`}`; },
+  count(t) { if (t === 'premium') return ''; if (t === 'mejoras') { const a = Object.values(save.up); return `${a.filter(n => n > 4).length}/${a.length} poderes al máximo`; } const a = this.list(t); return `${a.filter(o => o.own).length}/${a.length} ${t === 'ajolotes' ? 'ajolotes desbloqueados' : t === 'tablas' ? 'tablas desbloqueadas' : 'desbloqueados'}`; },
+  /* llevar una carta al centro */
+  cards() { return [...$('s-list').children]; },
+  mid() { const L = $('s-list'), m = L.scrollLeft + L.clientWidth / 2; let n = 0, d = 1e9; this.cards().forEach((c, i) => { const q = Math.abs(c.offsetLeft + c.offsetWidth / 2 - m); if (q < d) { d = q; n = i; } }); return n; },
+  go(n, now) { const L = $('s-list'), a = this.cards(), c = a[clamp(n, 0, a.length - 1)]; if (c) L.scrollTo({ left: c.offsetLeft + c.offsetWidth / 2 - L.clientWidth / 2, behavior: now || calm ? 'auto' : 'smooth' }); },
+  ends() { const L = $('s-list'), b = document.querySelectorAll('#s-fila>button'); b[0].disabled = L.scrollLeft < 8; b[1].disabled = L.scrollLeft > L.scrollWidth - L.clientWidth - 8; }
 };
+/* el dedo desliza solo; esto suma arrastrar con el ratón, la rueda, los botones y las flechas del teclado */
+{
+  const row = document.getElementById('s-fila'), L = document.getElementById('s-list'); let d = null, moved = false, w = 0;
+  L.addEventListener('scroll', () => Shop.ends(), { passive: true });
+  L.addEventListener('pointerdown', e => { moved = false; if (e.pointerType === 'mouse' && e.button === 0) d = { x: e.clientX, s: L.scrollLeft, n: Shop.mid() }; });
+  addEventListener('pointermove', e => { if (!d) return; const q = e.clientX - d.x; if (!moved && Math.abs(q) < 7) return; moved = true; L.classList.add('suelta'); L.scrollLeft = d.s - q; });
+  const up = e => { if (!d) return; const q = e.clientX - d.x, n = Shop.mid(); if (moved) { Shop.go(n === d.n && Math.abs(q) > 40 ? n - Math.sign(q) : n); setTimeout(() => { if (!d) L.classList.remove('suelta'); }, 420); } d = null; }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  L.addEventListener('click', e => { if (moved) { e.stopPropagation(); moved = false; } }, true); L.addEventListener('dragstart', e => e.preventDefault());
+  L.addEventListener('wheel', e => { if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; e.preventDefault(); if (e.timeStamp - w > 170) { w = e.timeStamp; Shop.go(Shop.mid() + Math.sign(e.deltaY)); } }, { passive: false });
+  row.addEventListener('click', e => { const b = e.target.closest('[data-paso]'); if (!b) return; e.stopPropagation(); Sound.init(); Sound.play('lane'); Shop.go(Shop.mid() + +b.dataset.paso); });
+  addEventListener('keydown', e => { const k = document.body.dataset.view !== 'shop' ? 0 : e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (k) { e.preventDefault(); Shop.go(Shop.mid() + k); } });
+  addEventListener('resize', () => { if (document.body.dataset.view === 'shop') Shop.go(Shop.mid(), true); });
+}
 
 /* ---------- Cada ventana con botón de cerrar y color propio ---------- */
-for (const id of ['misiones', 'ayuda', 'cofre', 'album', 'logros', 'desafio', 'carrera', 'amigos', 'sala', 'ruleta', 'rangos', 'shop', 'pueblo', 'nombre', 'pase']) { const b = document.createElement('button'); b.className = 'cerrar'; b.dataset.do = id === 'sala' ? 'salasale' : id === 'amigos' ? 'amigosale' : id === 'nombre' ? 'nombresale' : id === 'rangos' ? 'race' : 'back'; b.setAttribute('aria-label', 'Cerrar'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>'; document.querySelector(`#${id} .card`).prepend(b); }
+for (const id of ['misiones', 'ayuda', 'cofre', 'album', 'logros', 'desafio', 'carrera', 'amigos', 'sala', 'ruleta', 'rangos', 'pueblo', 'nombre', 'pase']) { const b = document.createElement('button'); b.className = 'cerrar'; b.dataset.do = id === 'sala' ? 'salasale' : id === 'amigos' ? 'amigosale' : id === 'nombre' ? 'nombresale' : id === 'rangos' ? 'race' : 'back'; b.setAttribute('aria-label', 'Cerrar'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>'; document.querySelector(`#${id} .card`).prepend(b); }
 { let d = null; canvas.addEventListener('pointerdown', e => { d = [e.clientX, e.clientY]; }); canvas.addEventListener('pointerup', e => { if (d && Math.hypot(e.clientX - d[0], e.clientY - d[1]) < 14) Menu.tap(e.clientX, e.clientY); d = null; }); }

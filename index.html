@@ -17,13 +17,13 @@
 <meta name="apple-mobile-web-app-title" content="Ajolote">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=45">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=45">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=45">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=46">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=46">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=46">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Chango&display=swap">
-<link rel="preload" as="image" href="img/logo.webp?v=45">
-<link rel="stylesheet" href="css/style.css?v=45">
+<link rel="preload" as="image" href="img/logo.webp?v=46">
+<link rel="stylesheet" href="css/style.css?v=46">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -260,13 +260,14 @@
   <button class="main" id="r-otra" data-do="again">Otra vez</button><div class="trio"><button data-do="town"><svg aria-hidden="true"><use href="#i-pueblo"/></svg>Pueblo</button><button data-do="shop"><svg aria-hidden="true"><use href="#i-tienda"/></svg>Tienda</button><button data-do="menu"><svg aria-hidden="true"><use href="#i-salir"/></svg>Menú</button></div>
 </div></section>
 
-<section id="shop" hidden><div class="card">
-  <header><h2>Tienda</h2><span><svg aria-hidden="true"><use href="#i-flor"/></svg><b id="s-coins">0</b></span></header>
-  <div class="pestanas"><button data-tab="ajolotes"><svg aria-hidden="true"><use href="#i-lotl"/></svg>Ajolotes</button><button data-tab="tablas"><svg aria-hidden="true"><use href="#i-tabla"/></svg>Tablas</button><button data-tab="mejoras"><svg aria-hidden="true"><use href="#i-mejora"/></svg>Poderes</button><button data-tab="navidad" id="s-navidad" hidden></button><button data-tab="premium"><svg aria-hidden="true"><use href="#i-gema"/></svg>Premium</button></div>
-  <p id="s-msg" role="status"></p>
-  <ul id="s-list"></ul>
-  <div id="s-ficha" hidden></div>
-</div></section>
+<section id="shop" hidden>
+  <header><button class="volver" data-do="back"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5L4 11l6 6M4 11h10a6 6 0 0 1 6 6v2" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Volver</button><span class="moneda" id="s-dulces" hidden></span><span class="moneda"><svg aria-hidden="true"><use href="#i-flor"/></svg><b id="s-coins">0</b></span></header>
+  <h2 class="cinta"><span id="s-titulo">Tienda</span></h2>
+  <div class="pestanas"><button data-tab="ajolotes">Ajolotes</button><button data-tab="tablas">Tablas</button><button data-tab="mejoras">Poderes</button><button data-tab="navidad" id="s-navidad" hidden></button><button data-tab="premium">Premium</button></div>
+  <p id="s-nota"></p>
+  <div id="s-fila"><ul id="s-list"></ul><button data-paso="-1" aria-label="Anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button data-paso="1" aria-label="Siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><p id="s-msg" role="status"></p></div>
+  <footer><b id="s-cuenta"></b><button class="jugar" data-do="play">¡A jugar!<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="s-nueva" data-tab="navidad" hidden></button></footer>
+</section>
 
 <section id="pase" class="modal" hidden><div class="card">
   <h2>Pase del cartero</h2>
@@ -380,7 +381,7 @@
 <div id="medalla" role="status"></div>
 <div id="girar" role="alert" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="38" y="14" width="44" height="84" rx="8" fill="#fff6e4" stroke="#23173f" stroke-width="5"/><rect x="45" y="24" width="30" height="58" rx="2" fill="#35cfc0"/><circle cx="60" cy="90" r="3.500" fill="#23173f"/></svg><h2>Gira tu celular</h2><p>Ajolote Exprés se juega parado.</p></div>
 
-<div id="carga"><h2><img src="img/logo.webp?v=45" width="865" height="428" alt="Ajolote Exprés"></h2><p id="carga-txt">Llenando el canal…</p></div>
+<div id="carga"><h2><img src="img/logo.webp?v=46" width="865" height="428" alt="Ajolote Exprés"></h2><p id="carga-txt">Llenando el canal…</p></div>
 <script>
 addEventListener('error', () => {
   if (document.body.classList.contains('ready')) return;
@@ -390,65 +391,65 @@ addEventListener('error', () => {
 }, true);
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/version.js?v=45"></script>
-<script src="js/engine.js?v=45"></script>
-<script src="js/movil.js?v=45"></script>
-<script src="js/models.js?v=45"></script>
-<script src="js/characters.js?v=45"></script>
-<script src="js/maps.js?v=45"></script>
-<script src="js/boats.js?v=45"></script>
-<script src="js/post.js?v=45"></script>
-<script src="js/boss.js?v=45"></script>
-<script src="js/boards.js?v=45"></script>
-<script src="js/audio.js?v=45"></script>
-<script src="js/worlds.js?v=45"></script>
-<script src="js/extras.js?v=45"></script>
-<script src="js/mechs.js?v=45"></script>
-<script src="js/mechfx.js?v=45"></script>
-<script src="js/tracks.js?v=45"></script>
-<script src="js/bossfx.js?v=45"></script>
-<script src="js/bossplus.js?v=45"></script>
-<script src="js/caida.js?v=45"></script>
-<script src="js/carpa.js?v=45"></script>
-<script src="js/carpafx.js?v=45"></script>
-<script src="js/town.js?v=45"></script>
-<script src="js/townfx.js?v=45"></script>
-<script src="js/navidad.js?v=45"></script>
-<script src="js/reto.js?v=45"></script>
-<script src="js/feria.js?v=45"></script>
-<script src="js/premium.js?v=45"></script>
-<script src="js/luz.js?v=45"></script>
-<script src="js/marcador.js?v=45"></script>
-<script src="js/caminos.js?v=45"></script>
-<script src="js/desierto.js?v=45"></script>
-<script src="js/futuro.js?v=45"></script>
-<script src="js/terrazas.js?v=45"></script>
-<script src="js/hoyos.js?v=45"></script>
-<script src="js/mina.js?v=45"></script>
-<script src="js/espacio.js?v=45"></script>
-<script src="js/decorado.js?v=45"></script>
-<script src="js/poderes.js?v=45"></script>
-<script src="js/carrera.js?v=45"></script>
-<script src="js/objetos.js?v=45"></script>
-<script src="js/nombre.js?v=45"></script>
-<script src="js/online.js?v=45"></script>
-<script src="js/amigos.js?v=45"></script>
-<script src="js/pistas.js?v=45"></script>
-<script src="js/disfraces.js?v=45"></script>
-<script src="js/tablas.js?v=45"></script>
-<script src="js/armario.js?v=45"></script>
-<script src="js/real.js?v=45"></script>
-<script src="js/prisma.js?v=45"></script>
-<script src="js/cajas.js?v=45"></script>
-<script src="js/pausa.js?v=45"></script>
-<script src="js/eclipse.js?v=45"></script>
-<script src="js/ruleta.js?v=45"></script>
-<script src="js/menu.js?v=45"></script>
-<script src="js/lobby.js?v=45"></script>
-<script src="js/logros.js?v=45"></script>
-<script src="js/pase.js?v=45"></script>
-<script src="js/admin.js?v=45"></script>
-<script src="js/game.js?v=45"></script>
+<script src="js/version.js?v=46"></script>
+<script src="js/engine.js?v=46"></script>
+<script src="js/movil.js?v=46"></script>
+<script src="js/models.js?v=46"></script>
+<script src="js/characters.js?v=46"></script>
+<script src="js/maps.js?v=46"></script>
+<script src="js/boats.js?v=46"></script>
+<script src="js/post.js?v=46"></script>
+<script src="js/boss.js?v=46"></script>
+<script src="js/boards.js?v=46"></script>
+<script src="js/audio.js?v=46"></script>
+<script src="js/worlds.js?v=46"></script>
+<script src="js/extras.js?v=46"></script>
+<script src="js/mechs.js?v=46"></script>
+<script src="js/mechfx.js?v=46"></script>
+<script src="js/tracks.js?v=46"></script>
+<script src="js/bossfx.js?v=46"></script>
+<script src="js/bossplus.js?v=46"></script>
+<script src="js/caida.js?v=46"></script>
+<script src="js/carpa.js?v=46"></script>
+<script src="js/carpafx.js?v=46"></script>
+<script src="js/town.js?v=46"></script>
+<script src="js/townfx.js?v=46"></script>
+<script src="js/navidad.js?v=46"></script>
+<script src="js/reto.js?v=46"></script>
+<script src="js/feria.js?v=46"></script>
+<script src="js/premium.js?v=46"></script>
+<script src="js/luz.js?v=46"></script>
+<script src="js/marcador.js?v=46"></script>
+<script src="js/caminos.js?v=46"></script>
+<script src="js/desierto.js?v=46"></script>
+<script src="js/futuro.js?v=46"></script>
+<script src="js/terrazas.js?v=46"></script>
+<script src="js/hoyos.js?v=46"></script>
+<script src="js/mina.js?v=46"></script>
+<script src="js/espacio.js?v=46"></script>
+<script src="js/decorado.js?v=46"></script>
+<script src="js/poderes.js?v=46"></script>
+<script src="js/carrera.js?v=46"></script>
+<script src="js/objetos.js?v=46"></script>
+<script src="js/nombre.js?v=46"></script>
+<script src="js/online.js?v=46"></script>
+<script src="js/amigos.js?v=46"></script>
+<script src="js/pistas.js?v=46"></script>
+<script src="js/disfraces.js?v=46"></script>
+<script src="js/tablas.js?v=46"></script>
+<script src="js/armario.js?v=46"></script>
+<script src="js/real.js?v=46"></script>
+<script src="js/prisma.js?v=46"></script>
+<script src="js/cajas.js?v=46"></script>
+<script src="js/pausa.js?v=46"></script>
+<script src="js/eclipse.js?v=46"></script>
+<script src="js/ruleta.js?v=46"></script>
+<script src="js/menu.js?v=46"></script>
+<script src="js/lobby.js?v=46"></script>
+<script src="js/logros.js?v=46"></script>
+<script src="js/pase.js?v=46"></script>
+<script src="js/admin.js?v=46"></script>
+<script src="js/game.js?v=46"></script>
 <script>
 /* App instalable: guarda el juego para jugar sin internet */
 if ('serviceWorker' in navigator && location.hostname !== 'localhost') { const had = !!navigator.serviceWorker.controller; let done = false; addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

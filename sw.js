@@ -1,7 +1,7 @@
 'use strict';
 /* Ajolote Exprés sin conexión: guarda el juego entero en el celular.
    Al publicar cambios en el juego, subir VERSION para que los celulares bajen la versión nueva. */
-const VERSION = 'ajolote-v45';
+const VERSION = 'ajolote-v46';
 const LOCAL = [
   './',
   'index.html',
@@ -66,6 +66,7 @@ const LOCAL = [
   'js/logros.js',
   'js/admin.js',
   'img/logo.webp',
+  'img/tienda.webp',
   'img/figuras.webp',
   'img/mundos.jpg',
   'js/game.js',
