@@ -613,7 +613,7 @@ $('shop').addEventListener('click', e => {
   const s = b.dataset.skin, w = b.dataset.board, u = b.dataset.up, at = Shop.cards().indexOf(b.closest('li')); $('s-msg').textContent = '';
   if (s || w) {
     const d = s ? skinOf(s) : boardOf(w), own = s ? save.skins : save.boards, fresh = !own.includes(d.id);
-    if (fresh) { if (Shop.lock(d)) { shopSay(Shop.lock(d)); Sound.play('no'); return; } if (d.canes ? !Xmas.pay(d.canes) : d.letters ? !payLetters(d.letters) : !pay(d.cost)) return; own.push(d.id); }
+    if (fresh) { if (d.ruleta) { DO.estelar(); return; } if (Shop.lock(d)) { shopSay(Shop.lock(d)); Sound.play('no'); return; } if (d.canes ? !Xmas.pay(d.canes) : d.letters ? !payLetters(d.letters) : !pay(d.cost)) return; own.push(d.id); }
     if (s) { save.skin = d.id; wear(d.id); } else { save.board = d.id; Board.pick(d.id); }
     if (fresh) Sound.play('mission'); else Sound.play('lane');
   } else if (u) { if (!pay(upCost(u))) return; save.up[u]++; } else if ('bub' in b.dataset) { if (!pay(300)) return; save.bubbles++; } else return;
@@ -641,7 +641,7 @@ function loadGame(text) {
   store(); Town.migrate(); Logros.live = false; Logros.queue = []; Logros.init(); BOARDS.forEach(b => Board.pick(b.id)); Board.pick(save.board); tab = 'ajolotes'; toMenu();
 }
 const DO = {
-  foto() { Pause.photo(); }, ruleta() { Wheel.won = null; show('ruleta'); }, girar() { Wheel.spin(); }, rangos() { show('rangos'); }, tirar() { Gear.use(); }, rendir() { Race.giveUp(); }, skins() { tab = 'ajolotes'; DO.shop(); }, boards() { tab = 'tablas'; DO.shop(); }, season() { tab = 'navidad'; DO.shop(); }, skinprev() { Menu.swap(-1); }, skinnext() { Menu.swap(1); }, openbox() { Caja.tap(); }, boxes() { if (G.state !== 'menu') toMenu(); Caja.open(() => toMenu()); }, rerun() { if (G.state !== 'pause') return; Pause.stop(); finish(true); DO.again(); },
+  foto() { Pause.photo(); }, ruleta() { Wheel.open(false); }, estelar() { Wheel.open(true); }, ruletausar() { Wheel.wearIt(); }, ruletaseguir() { $('w-premio').hidden = true; }, girar() { Wheel.spin(); }, rangos() { show('rangos'); }, tirar() { Gear.use(); }, rendir() { Race.giveUp(); }, skins() { tab = 'ajolotes'; DO.shop(); }, boards() { tab = 'tablas'; DO.shop(); }, season() { tab = 'navidad'; DO.shop(); }, skinprev() { Menu.swap(-1); }, skinnext() { Menu.swap(1); }, openbox() { Caja.tap(); }, boxes() { if (G.state !== 'menu') toMenu(); Caja.open(() => toMenu()); }, rerun() { if (G.state !== 'pause') return; Pause.stop(); finish(true); DO.again(); },
   admin() { Admin.open(); }, adminok() { Admin.enter(); }, askreset() { show('reinicio'); },
   reset() { try { localStorage.setItem(BACKUP_KEY, JSON.stringify(save)); } catch (e) { /* sin almacenamiento */ } loadGame(FRESH); },
   restore() { const old = backup(); if (!old) return; try { localStorage.removeItem(BACKUP_KEY); } catch (e) { /* sin almacenamiento */ } loadGame(old); },

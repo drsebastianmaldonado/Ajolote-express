@@ -17,7 +17,7 @@ HATS.lunaEstrellas = b => {
   for (const k of [-1, 1]) for (let i = 0; i < 3; i++) { const a = k * (.62 + i * .5), s = .088 - i * .017; b.add(prism(star5(s, s * .44), .035), ['#ffb8f0', '#8fe8ff', '#fff0b0'][i], [Math.sin(a) * .375, .59 - i * .012, .02 - Math.cos(a) * .345], { r: [0, -a, k * .15], glow: .85 }); }
 };
 PACK.galaxia = b => { b.add(ball(1, 18), '#2a1c70', [0, .3, .27], { s: [.13, .13, .08] }); b.add(ring(.125, .02, 28), '#ffd98a', [0, .3, .32], { glow: .5 }); };
-SKINS.push({ id: 'galaxia', name: 'Galaxia', note: 'Lleva un universo entero en la piel', cost: 30000, skin: '#4b35b8', back: '#2a1a80', belly: '#8a6cf0', gill: '#ff4fc4', tip: '#7ff0ff', iris: '#4de3ff', scarf: '#ff7ad8', bag: '#2a1c70', fit: 'lunar', hat: 'lunaEstrellas', coat: 'galaxia', pack: 'galaxia', c1: '#2a1c70', c2: '#ffd98a', gillGlow: .9, free: 1, galaxia: 1 });
+SKINS.push({ id: 'galaxia', name: 'Galaxia', note: 'Lleva un universo entero en la piel', cost: 30000, ruleta: 1, skin: '#4b35b8', back: '#2a1a80', belly: '#8a6cf0', gill: '#ff4fc4', tip: '#7ff0ff', iris: '#4de3ff', scarf: '#ff7ad8', bag: '#2a1c70', fit: 'lunar', hat: 'lunaEstrellas', coat: 'galaxia', pack: 'galaxia', c1: '#2a1c70', c2: '#ffd98a', gillGlow: .9, free: 1, galaxia: 1 });
 { const make = makeLotl, anim = animLotl;
   /* galaxia espiral: dos brazos de estrellas que van del dorado al rosa y al azul */
   const spiral = b => {
