@@ -522,7 +522,7 @@ function draw(dt, moved) {
   const asp = camera.aspect;
   G.cam = clamp(G.cam + (!face ? dt / 1.05 : -dt * 2), 0, 1); const k = smooth(G.cam);
   const sky = P.air && !Boss.land, mg = Mech.snow() ? Mech.H(G.dist + 5) - Mech.H(G.dist - 3) : 0; tiltCam = damp(tiltCam, clamp(mg, -1.5, 1.5), 3, dt); airCam = damp(airCam, sky ? 1 : 0, 2.4, dt); camRoll = damp(camRoll, sky && !calm ? lean * .07 : 0, 6, dt);
-  camY = damp(camY, sky ? AIR_MID + (P.y - AIR_MID) * .45 : P.y, Boss.land ? 16 : P.flying ? 3 : 6, dt); camX = damp(camX, P.x, 9, dt);
+  camY = damp(camY, sky ? AIR_MID + (P.y - AIR_MID) * .45 : Hoyos.at(G.dist) ? Math.max(P.y, -.5) : P.y, Boss.land ? 16 : P.flying ? 3 : 6, dt); camX = damp(camX, P.x, 9, dt);
   const shop = document.body.dataset.view === 'shop', wide = asp > 1.05, far = wide ? 0 : clamp((1.05 - asp) * 3.4, 0, 2.1);
   camA.set(.9, 1.25, -4.1 - far); lookA.set(wide && shop ? 1.05 : 0, wide ? shop ? .92 : .72 : shop ? -.15 : .78, 0); if (!shop) { camA.x = .55; camA.y = 1.45; camA.z -= wide ? .9 : 1.35; }
   if (G.podium) { camA.set(1, 2.3, -7.4 - far * 1.5); lookA.set(wide ? 1.75 : 0, wide ? 1.75 : 2.35, 0); } // plano abierto para la fiesta

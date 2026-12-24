@@ -24,6 +24,7 @@ const U = {
   uFoam: { value: new T.Color() },
   uHor: { value: new T.Color() },
   uCave: { value: 0 }, uLava: { value: 0 }, uErupt: { value: 0 }, uSand: { value: 0 }, uNeon: { value: 0 }, uSpace: { value: 0 }, uEcl: { value: new T.Vector3() }, // cuánto pesan la luz de la cueva y la del volcán
+  uPit: { value: Array.from({ length: 5 }, () => new T.Vector2(1e9, 1e9)) }, // agujeros en el agua: metro donde empieza y donde termina
   uSea: { value: 0 } // 1 bajo el agua: la red de luz baja sobre todo
 };
 
@@ -312,7 +313,7 @@ Object.assign(U, { uMidS: skyU.uMid, uDiscS: skyU.uDisc, uSunS: skyU.uSunC, uNig
 const waterMat = bendy(new T.MeshPhongMaterial({ color: 0xffffff, specular: 0, shininess: 1 }), 'water', s => {
   s.vertexShader = 'varying vec2 vW;\n' + s.vertexShader.replace('#include <worldpos_vertex>',
     '#include <worldpos_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xz;');
-  s.fragmentShader = `uniform float uTime, uDist, uNightW, uCave, uLava, uSand, uNeon, uSpace; uniform vec3 uDeep, uShal, uFoam, uHor, uMidS, uDiscS, uSunS; varying vec2 vW; vec3 wGlint;
+  s.fragmentShader = `uniform float uTime, uDist, uNightW, uCave, uLava, uSand, uNeon, uSpace; uniform vec3 uDeep, uShal, uFoam, uHor, uMidS, uDiscS, uSunS; varying vec2 vW; uniform vec2 uPit[5]; vec3 wGlint;
     ${ENVL}
     vec2 wave(vec2 d, float f, float s, float a, vec2 p){ return d * a * cos(dot(d, p) * f + uTime * s); }
     vec2 h2(vec2 p){ p = mod(p, 289.0); return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
@@ -322,7 +323,8 @@ const waterMat = bendy(new T.MeshPhongMaterial({ color: 0xffffff, specular: 0, s
         if (d < a) { b = a; a = d; } else if (d < b) b = d; }
       return b - a; }
     ` + s.fragmentShader.replace('#include <color_fragment>', `
-      vec2 wp = vec2(vW.x, uDist - vW.y); float far = length(vW);
+      vec2 wp = vec2(vW.x, uDist - vW.y); float far = length(vW), pitE = 9.0;
+      for (int i = 0; i < 5; i++) { float e = max(uPit[i].x - wp.y, wp.y - uPit[i].y); if (e < 0.0 && abs(wp.x) < 5.4) discard; pitE = min(pitE, abs(e)); }
       // ondas: pendiente del agua para reflejos y destellos
       vec2 gr = wave(vec2(0.2, 0.98), 1.7, 1.9, 0.07, wp) + wave(vec2(0.86, 0.5), 2.9, 2.4, 0.05, wp) + wave(vec2(-0.7, 0.71), 4.3, 3.1, 0.045, wp) + wave(vec2(0.45, -0.89), 7.9, 4.2, 0.035, wp) + wave(vec2(-0.95, 0.3), 12.7, 5.0, 0.03, wp);
       float calmF = 1.0 - smoothstep(20.0, 110.0, far) * 0.75;
@@ -340,7 +342,7 @@ const waterMat = bendy(new T.MeshPhongMaterial({ color: 0xffffff, specular: 0, s
       wc = mix(wc, mix(wc, uDeep * 0.55, 0.6), smoothstep(2.4, 4.3, abs(vW.x + gr.x * 4.0)) * near * 0.6);
       wc = mix(wc, sk, clamp(fr, 0.0, 0.5));
       float bank = smoothstep(4.12, 4.5, abs(wp.x) + 0.1 * sin(wp.y * 2.2 + uTime * 2.0) + gr.x);
-      wc = mix(wc, uFoam, bank * 0.75);
+      wc = mix(wc, uFoam, max(bank * 0.75, smoothstep(1.5, 0.3, pitE + gr.x * 2.0) * 0.8));
       float sp = pow(max(dot(rf, uDiscS), 0.0), 260.0);
       wGlint = uSunS * (sp * 0.35 + smoothstep(0.45, 0.8, sp) * 0.45);
       // de noche, los faroles de la orilla se reflejan en franjas temblorosas
