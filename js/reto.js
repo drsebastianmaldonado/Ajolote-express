@@ -64,7 +64,7 @@ const Daily = {
 /* ---------- Eventos nuevos ---------- */
 Object.assign(Events.INFO, {
   iman: ['¡Imán gigante!', 'Todas las flores vuelan hacia ti', 8], gigante: ['¡Ajolote gigante!', 'Aplasta todo lo que encuentres', 8],
-  patos: ['¡Estampida de patos!', 'Salta o cambia de carril', 13], rival: ['¡Rayo te reta!', 'Junta más flores que tu rival', 15]
+  patos: ['¡Estampida de patos!', '¡Cuidado, patos! Salta o cambia de carril', 13], rival: ['¡Rayo te reta!', 'Junta más flores que tu rival', 15]
 });
 const EV_LABEL = { turbo: 'Turbo', lluvia: 'Lluvia de flores', colibri: 'Colibrí atrapado', iman: 'Imán gigante', gigante: 'Gigante', patos: 'Estampida', rival: 'Rayo' };
 OBST.pato = { kind: 'evento', y0: 0, y1: .85, make: b => {

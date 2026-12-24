@@ -74,7 +74,7 @@ const Race = {
   /* mientras la pestaña estuvo escondida la carrera siguió: el reloj y los bots avanzan, tú no */
   missed(s) { if (!this.active || !this.ranked || this.online || this.over || G.state !== 'play') return; const h = Math.min(Math.max(0, this.hold), s); this.hold -= h; s -= h; const v0 = this.V * Math.min(1.12, 1 + this.t * .0022), t = this.t; this.t += s; for (const b of this.bots) { if (b.done) continue; const v = v0 * b.skill, need = (this.LEN - b.d) / v; b.d += v * s; if (need <= s) b.done = t + need; } },
   /* abandonar pide dos toques y cuenta como llegar último */
-  giveUp() { if (!this.active || !this.ranked || this.over || G.state !== 'play') return; const n = performance.now(); if (!(n - this.quitT < 3000)) { this.quitT = n; hint('Toca otra vez para abandonar: cuenta como llegar último'); return; } this.quitT = -1e9; const a = Rank.cups(); toMenu(); const lost = a - Rank.cups(); Menu.say(lost ? `Abandonaste: perdiste ${lost} copas` : 'Abandonaste la carrera'); },
+  giveUp() { if (!this.active || !this.ranked || this.over || G.state !== 'play') return; const n = performance.now(); if (!(n - this.quitT < 3000)) { this.quitT = n; hint('Toca otra vez para abandonar: cuenta como llegar último', 1); return; } this.quitT = -1e9; const a = Rank.cups(); toMenu(); const lost = a - Rank.cups(); Menu.say(lost ? `Abandonaste: perdiste ${lost} copas` : 'Abandonaste la carrera'); },
   bar() { const r = this.active && this.ranked; $('b-pausa').hidden = r; $('b-rendir').hidden = !r; },
   strip() { this.bar(); const css = c => `<i style="background:${c}"></i>`; $('c-pista').innerHTML = this.bots.map(b => css(b.skin.skin)).join('') + '<i class="yo"></i>'; },
   /* el reloj sigue para los que todavía no llegaron */

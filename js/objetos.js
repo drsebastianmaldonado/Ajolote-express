@@ -31,7 +31,7 @@ const Gear = {
   fire(type, from, to, tell) {
     if (GEAR[type].yo || type === 'rayo') { if (type === 'rayo') this.storm(from); else this.self(type, from); if (tell && Race.online) Online.gear(type, from, null, from ? from.lane : P.lane, from ? from.d : G.dist); return; }
     const d = from ? from.d : G.dist, l = from ? from.lane : P.lane; if (type === 'cascara') this.peel(l, d - 3.2, from); else this.shots.push({ type, from, to, t: 0, m: Pool.get(type === 'tinta' ? 'o:gotaTinta' : type === 'iman' ? 'o:imanTiro' : 'o:cascara'), x: from ? from.x : P.x, y: 1.4, d }); if (type === 'burbuja') this.shots[this.shots.length - 1].m.visible = false;
-    if (!from || Math.abs(d - G.dist) < 40) Sound.play(type === 'cascara' ? 'land' : 'jump'); if (to === null && type !== 'cascara' && from) { toast(`¡${GEAR[type].n}!`); if (type === 'burbuja') hint('¡Salta o agáchate para esquivarla!'); Sound.play('horn'); }
+    if (!from || Math.abs(d - G.dist) < 40) Sound.play(type === 'cascara' ? 'land' : 'jump'); if (to === null && type !== 'cascara' && from) { toast(`¡${GEAR[type].n}!`, 1); if (type === 'burbuja') hint('¡Salta o agáchate para esquivarla!', 1); Sound.play('horn'); }
     if (tell && Race.online) Online.gear(type, from, to, l, d - 3.2);
   },
   /* poderes para uno mismo; from null soy yo */

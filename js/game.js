@@ -227,7 +227,7 @@ function crash(caught) {
   if (P.air) { P.air = P.flying = false; }
   G.state = 'dead'; G.over = 1.15; G.shake = .7; P.vy = 5; P.ground = false; mode = 'dead';
   Sound.play('crash'); Sound.setMusic(0); if (caught) Sound.play('heron');
-  parts.burst(P.x, P.y + .7, -.4, C_PARTY, 30, 6, .13, .9); toast(caught ? (Boss.on ? Boss.kind === 'carpa' ? '¡Te venció Don Bigotes!' : '¡Te venció la garza!' : '¡La garza te alcanzó!') : '¡Splash!');
+  parts.burst(P.x, P.y + .7, -.4, C_PARTY, 30, 6, .13, .9); toast(caught ? (Boss.on ? Boss.kind === 'carpa' ? '¡Te venció Don Bigotes!' : '¡Te venció la garza!' : '¡La garza te alcanzó!') : '¡Splash!', 1);
 }
 function stumble() {
   if (P.stumble > 0 || P.grace > 0) return;
@@ -299,7 +299,7 @@ function splash(n, wave = true) {
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', Space: 'up', ArrowDown: 'down', KeyS: 'down', KeyB: 'board', ShiftLeft: 'board' };
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' && e.code !== 'Escape') return; // escribiendo un nombre o un código
-  if (e.code === 'Escape' || e.code === 'KeyP') { if (G.state === 'play') { if (Race.ranked) hint('En el competitivo no se puede pausar'); pause(); } else if (G.state === 'pause') resume(); else if (G.state === 'menu') DO.back(); return; }
+  if (e.code === 'Escape' || e.code === 'KeyP') { if (G.state === 'play') { if (Race.ranked) hint('En el competitivo no se puede pausar', 1); pause(); } else if (G.state === 'pause') resume(); else if (G.state === 'menu') DO.back(); return; }
   const a = KEYS[e.code];
   if (a && G.state === 'play') { e.preventDefault(); if (!e.repeat) act(a); }
 });
@@ -436,10 +436,10 @@ function update(dt) {
     spawnTrack(); checkMissions();
     if (!G.rec && G.best0 > 0 && G.score > G.best0) { G.rec = true; toast('¡Récord superado!'); Sound.play('mission'); parts.burst(P.x, P.y + 1.5, -1, C_PARTY, 46, 8, .15, 1.1); replay($('h-score').parentElement, 'oro'); }
     const z = zoneAt(G.dist); if (z !== G.zone) { G.zone = z; toast(ZONES[z].name + (seasonal(z) || inSpace(z) ? '' : ' ' + TIME_NAME[Route.at(G.dist).time])); if (TOWN_ORDER.includes(z)) Album.visit(z); }
-    while (hints.length && G.dist > hints[0][0]) hint(hints.shift()[1]);
+    while (hints.length && G.dist > hints[0][0]) hint(hints.shift()[1], 1);
     if (P.ground && !(P.down > 0) && P.slide <= 0 && P.shield <= 0 && P.y < .2 && (stepT += dt) > .13) { stepT = 0; splash(2); }
     if (P.ground && (P.slide > 0 || P.shield > 0) && P.y < .2) { splash(2, false); if ((stepT += dt) > .1) { stepT = 0; ripples.emit(P.x, .9, .8); } }
-    for (const o of obs) if (o.moving && !seenMoving.has(o) && rel(o) < 70) { seenMoving.add(o); Sound.play('horn'); if (save.runs < 6 && !hinted) { hinted = true; hint('¡Barco a la vista! Viene hacia ti'); } }
+    for (const o of obs) if (o.moving && !seenMoving.has(o) && rel(o) < 70) { seenMoving.add(o); Sound.play('horn'); if (save.runs < 6 && !hinted) { hinted = true; hint('¡Barco a la vista! Viene hacia ti', 1); } }
     ambience(dt);
     Sound.rate = 1 + Math.min(1.6, (G.speed - START_V) / (MAX_V - START_V)) * .22 + (Boss.on ? .1 : 0); Sound.rate *= 1 - .3 * Extra.k;
     if (G.state === 'play') mode = Race.hold > .6 ? 'idle' : P.down > 0 ? 'run' : P.flying ? Boss.under ? 'nada' : (Boss.land ? (P.y < 1.5 ? 'run' : 'glide') : 'fly') : P.slide > 0 ? 'slide' : Mech.swing ? 'fly' : Mina.on() ? Mina.mode() : Mech.snow() ? 'surf' : !P.ground ? 'jump' : P.shield > 0 ? 'surf' : 'run';
@@ -573,8 +573,10 @@ function hud(force) {
   }
 }
 function replay(el, c) { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); }
-function toast(s) { $('toast').textContent = s; replay($('toast'), 'go'); }
-function hint(s) { $('hint').textContent = s; replay($('hint'), 'go'); }
+/* Mensajes en plena carrera: tapaban el camino, así que solo salen los marcados con ok
+   (peligro, primeras instrucciones, fin de la carrera y respuestas a un botón). El resto queda en silencio. */
+function toast(s, ok) { if (!ok) return; $('toast').textContent = s; replay($('toast'), 'go'); }
+function hint(s, ok) { if (!ok) return; $('hint').textContent = s; replay($('hint'), 'go'); }
 function checkMissions() {
   stats.score = G.score;
   missions().forEach((m, i) => { if (!missionDone[i] && stats[m.key] >= m.goal) { missionDone[i] = true; Sound.play('mission'); hint('Misión cumplida: ' + m.text); } });

@@ -48,7 +48,7 @@ Object.assign(Boss, {
     const m = Pool.get('o:tuna'), r = this.zz - 2; m.position.set(this.x, this.y + 4, -(G.dist + r)); obs.push({ type: 'small', ...OBST.tuna, id: 'tuna', lane: a.lane, ...(this.air ? { row: a.row, r0: r } : {}), d: G.dist + r, r, proj: true, m }); this.lunge = .8; this.ringAt(MAG, 8, .3); Sound.play('slide');
   },
   /* Esquivar en el último instante da puntos y acerca la próxima flor bomba */
-  close() { const n = 60 * baseMult(); G.score += n; this.bombT -= .8; this.slow = Math.max(this.slow, .1); this.cue(`¡Por poco! +${n}`, true); this.cueT = .9; FX.waves.push({ x: P.x, y: P.y + .9, z: 0, c: ICE, size: 5, life: .35, t: 0, mode: HALO }); Sound.play('pop'); },
+  close() { const n = 60 * baseMult(); G.score += n; this.bombT -= .8; this.slow = Math.max(this.slow, .1); FX.waves.push({ x: P.x, y: P.y + .9, z: 0, c: ICE, size: 5, life: .35, t: 0, mode: HALO }); Sound.play('pop'); },
   hit() {
     const busy = ['picada', 'vuelve', 'sube'].includes(this.phase); this.recoil = 1; Sound.punch(); bossCore.hit.call(this); if (this.phase === 'huye') { this.calmDown(); return; }
     if (this.phase === 'sube') { this.calmDown(); return; }

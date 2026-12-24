@@ -19,7 +19,7 @@ const Events = {
   reset() { if (!this.bird) this.bird = makeBird(); Object.assign(this, { id: '', left: 0, nextD: rnd(260, 520), catch: 0 }); P.turbo = 0; this.bird.root.visible = false; },
   start(id) {
     const [title, text, dur] = this.INFO[id]; Object.assign(this, { id, left: dur, dur, tick: 0, catch: 0, last: id, lane: P.lane, x: P.x, turn: 1.2 });
-    toast(title); hint(text); Sound.play('power'); if (id === 'turbo') { P.turbo = dur; P.chase = 0; heronShow = 0; } $('t-evento').firstElementChild.textContent = { turbo: 'Turbo', lluvia: 'Lluvia de flores', colibri: 'Colibrí atrapado' }[id];
+    toast(title); hint(text, id === 'patos'); Sound.play('power'); if (id === 'turbo') { P.turbo = dur; P.chase = 0; heronShow = 0; } $('t-evento').firstElementChild.textContent = { turbo: 'Turbo', lluvia: 'Lluvia de flores', colibri: 'Colibrí atrapado' }[id];
   },
   end() { if (this.id === 'turbo') { P.turbo = 0; P.grace = Math.max(P.grace, 1.3); } this.id = ''; this.left = 0; this.nextD = G.dist + lejos(rnd(480, 720)); },
   step(dt) {

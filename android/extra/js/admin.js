@@ -11,7 +11,7 @@ if (window.AppAndroid) navigator.share = async d => AppAndroid.compartir([d.text
 /* Botón atrás: devuelve true si el juego ya hizo algo; en el menú devuelve false y la app se minimiza */
 window.appAtras = () => {
   try {
-    if (G.state === 'play') { if (Race.ranked) hint('En el competitivo no se puede pausar'); pause(); return true; }
+    if (G.state === 'play') { if (Race.ranked) hint('En el competitivo no se puede pausar', 1); pause(); return true; }
     const v = document.body.dataset.view; if (v === 'menu') return false;
     if (v === 'pausa') { resume(); return true; }
     const x = [...document.querySelectorAll('.cerrar')].find(b => b.offsetParent); if (x) { x.click(); return true; }

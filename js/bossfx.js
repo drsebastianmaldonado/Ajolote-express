@@ -92,7 +92,7 @@ Object.assign(Boss, {
     const proto = this.clouds[0].m; for (let i = 0; i < 12; i++) { const m = proto.clone(); m.visible = false; scene.add(m); this.clouds.push({ m, x: (i % 2 ? 1 : -1) * rnd(1, 15), y: rnd(5.6, 7.4), z: -6 - i * 11, s: rnd(1.2, 2.1), low: true }); }
   },
   reset() { bossBase.reset.call(this); Object.assign(this, { mood: 0, bolt: 0, flash: 0, slow: 0, boom: 0, charge: 0, landed: false }); U.uFlash.value = U.uRage.value = 0; for (const m of [this.tornado, ...this.far, ...this.bolts]) m.visible = false; $('jefe-entra').classList.remove('va'); },
-  start() { bossBase.start.call(this); $('toast').classList.remove('go'); this.landed = false; this.y = 24; replay($('jefe-entra'), 'va'); this.strike(0, true); },
+  start() { bossBase.start.call(this); $('toast').classList.remove('go'); this.landed = false; this.y = 24; this.strike(0, true); },
   /* Vida: cada corazón perdido se quiebra y la barra tiembla */
   bar() {
     const el = $('jefe'); el.hidden = !this.on; el.classList.toggle('furia', this.air || this.hp <= this.max / 2); $('jefe-fase').textContent = this.air ? 'En el aire' : 'En el canal';

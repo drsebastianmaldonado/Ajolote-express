@@ -124,7 +124,7 @@ Object.assign(Boss, {
   cover() { replay($('burbujas'), 'va'); Sound.bubbles(); },
   enterSea() {
     this.under = true; Sea.set(true); Object.assign(P, { air: true, flying: true, row: 0, ground: false, vy: 0, slide: 0, y: AIR[0] + 4.5 }); Object.assign(this, { air: true, phase: 'llega', t: 0, zz: 5, y: AIR_MID - 3.7, x: 0, tx: 0, bombT: 3.2, coinT: 2, n: 0 });
-    camY = AIR_MID + 1; airCam = 1; coins = coins.filter(c => c.d - G.dist > 400); this.bar(); replay($('jefe-entra'), 'va'); this.ringAt(AQU, 16, .8); if (this.count < 2) setTimeout(() => { if (this.under && this.on) hint(matchMedia('(pointer: coarse)').matches ? 'Desliza para nadar y toma las flores bomba' : 'Nada con las flechas y toma las flores bomba'); }, 2300);
+    camY = AIR_MID + 1; airCam = 1; coins = coins.filter(c => c.d - G.dist > 400); this.bar(); this.ringAt(AQU, 16, .8); if (this.count < 2) setTimeout(() => { if (this.under && this.on) hint(matchMedia('(pointer: coarse)').matches ? 'Desliza para nadar y toma las flores bomba' : 'Nada con las flechas y toma las flores bomba'); }, 2300);
   },
   leaveSea() { this.under = false; if (Sea.ready) Sea.set(false); },
   /* Fin: lo expulsa una columna de burbujas y sale saltando del canal */
