@@ -604,12 +604,16 @@ function pay(n) {
   if (save.coins < n) { Sound.play('no'); shopSay(`Te faltan ${fmt(n - save.coins)} flores`); return false; }
   save.coins -= n; Sound.play('buy'); $('s-msg').textContent = ''; return true;
 }
+function payLetters(n) { // algunos ajolotes se compran con cartas en vez de flores
+  const f = n - save.letters; if (f > 0) { Sound.play('no'); shopSay(f === 1 ? 'Te falta 1 carta' : `Te faltan ${fmt(f)} cartas`); return false; }
+  save.letters -= n; Sound.play('buy'); $('s-msg').textContent = ''; return true;
+}
 $('shop').addEventListener('click', e => {
   const b = e.target.closest('#s-list button'); if (!b || b.disabled) return; Sound.init();
   const s = b.dataset.skin, w = b.dataset.board, u = b.dataset.up, at = Shop.cards().indexOf(b.closest('li')); $('s-msg').textContent = '';
   if (s || w) {
     const d = s ? skinOf(s) : boardOf(w), own = s ? save.skins : save.boards, fresh = !own.includes(d.id);
-    if (fresh) { if (Shop.lock(d)) { shopSay(Shop.lock(d)); Sound.play('no'); return; } if (d.canes ? !Xmas.pay(d.canes) : !pay(d.cost)) return; own.push(d.id); }
+    if (fresh) { if (Shop.lock(d)) { shopSay(Shop.lock(d)); Sound.play('no'); return; } if (d.canes ? !Xmas.pay(d.canes) : d.letters ? !payLetters(d.letters) : !pay(d.cost)) return; own.push(d.id); }
     if (s) { save.skin = d.id; wear(d.id); } else { save.board = d.id; Board.pick(d.id); }
     if (fresh) Sound.play('mission'); else Sound.play('lane');
   } else if (u) { if (!pay(upCost(u))) return; save.up[u]++; } else if ('bub' in b.dataset) { if (!pay(300)) return; save.bubbles++; } else return;
