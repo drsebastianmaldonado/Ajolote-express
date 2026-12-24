@@ -109,7 +109,7 @@ const spotted = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; let m = 0; fo
 const FITS = {}, COAT = {}, PACK = {};
 const botHead = (x, y, z) => ell(x, y, z, 0, .3, .01, .468, .345, .392);
 const simple = f => { const d = DETAIL; DETAIL = 1; try { return f(); } finally { DETAIL = d; } };
-function makeLotl(s) { const d = DETAIL; if (s.medallas) DETAIL = Math.min(1, d); FINE = DETAIL; try { return sculptLotl(s); } finally { FINE = 0; DETAIL = d; } } // Prisma tiene dibujo en todo el cuerpo: con un nivel le alcanza
+function makeLotl(s) { const d = DETAIL; if (s.medallas || s.galaxia) DETAIL = Math.min(1, d); FINE = DETAIL; try { return sculptLotl(s); } finally { FINE = 0; DETAIL = d; } } // Prisma tiene dibujo en todo el cuerpo: con un nivel le alcanza
 function sculptLotl(s) {
   const F = FITS[s.fit], coat = COAT[s.coat];
   const root = new T.Group(), body = new T.Group(); root.add(body);

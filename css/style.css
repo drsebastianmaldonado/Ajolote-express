@@ -197,7 +197,7 @@ dl div{border:3px solid #23173f1f;text-align:center}.big{text-align:center;text-
 #c-list li{background:#fff;border-color:#23173f1f;border-radius:16px}#c-list .hoy{background:#fff3c4;animation:late 1.200s infinite}
 
 /* Tienda */
-.fig{display:block;width:74px;aspect-ratio:1;flex:none;background:url(../img/figuras.webp?v=42) 0 0/800% 900%}
+.fig{display:block;width:74px;aspect-ratio:1;flex:none;background:url(../img/figuras.webp?v=47) 0 0/800% 900%}
 :is(#shop,#pueblo) header{top:0;flex:none;padding:10px 64px 9px 18px;margin:-22px -22px 12px}:is(#shop,#pueblo) header h2{font-size:26px}:is(#shop,#pueblo) header span{-webkit-text-stroke:0;background:var(--noche);border:3px solid #fff;border-radius:18px;padding:0 12px 0 4px;font-weight:800;font-size:18px}#s-msg{min-height:0}#s-msg:not(:empty){padding:2px 0 4px}
 :is(#shop,#pueblo) .card{padding:22px 16px 14px}:is(#shop,#pueblo) header{margin-inline:-16px}#p-list button{min-width:92px}
 @media(max-aspect-ratio:21/20){:is(#shop,#pueblo) .card{height:60%;padding:22px 14px 14px}:is(#shop,#pueblo) header{margin-inline:-14px}#s-ficha{margin-inline:-14px;padding-inline:14px}}
@@ -269,7 +269,7 @@ dl div{border:3px solid #23173f1f;text-align:center}.big{text-align:center;text-
 
 /* Tienda: puesto de madera junto al canal, cartel de tela y cartas en fila que se deslizan de lado */
 .pestanas svg{width:28px;height:28px}
-#shop{--cafe:#5a2f17;--veta:repeating-linear-gradient(91deg,#00000000 0 26px,#5a2f1712 26px 28px,#00000000 28px 61px,#5a2f1710 61px 62px);pointer-events:auto;flex-direction:column;align-items:center;gap:0;overflow:hidden;color:var(--cafe);background:#c98a55 url(../img/tienda.webp?v=46) 50% 0/cover;padding:calc(8px + var(--st)) var(--sr) calc(10px + var(--sb)) var(--sl)!important}#shop[hidden]{display:none}
+#shop{--cafe:#5a2f17;--veta:repeating-linear-gradient(91deg,#00000000 0 26px,#5a2f1712 26px 28px,#00000000 28px 61px,#5a2f1710 61px 62px);pointer-events:auto;flex-direction:column;align-items:center;gap:0;overflow:hidden;color:var(--cafe);background:#c98a55 url(../img/tienda.webp?v=47) 50% 0/cover;padding:calc(8px + var(--st)) var(--sr) calc(10px + var(--sb)) var(--sl)!important}#shop[hidden]{display:none}
 #shop header{position:static;width:100%;margin:0;padding:0 12px;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;border:0;background:none;-webkit-text-stroke:0;font-size:18px}
 #shop .volver{margin-right:auto;padding:0;gap:7px;border:0;background:none;box-shadow:none;color:#fff;font:400 17px Chango,"Baloo 2",sans-serif;-webkit-text-stroke:5px var(--cafe);paint-order:stroke fill;text-transform:uppercase}#shop .volver i{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:3px solid var(--cafe);background:linear-gradient(#c98550,#9a5a30);box-shadow:inset 0 2px 0 #ffffff4d,0 3px 0 #0003}#shop .volver svg{width:26px;height:26px}
 #shop header .moneda{display:flex;align-items:center;gap:6px;height:38px;padding:0 13px 0 5px;border:3px solid var(--cafe);border-radius:14px;background:var(--veta),linear-gradient(#c98550,#a5643a);color:#fff;font:400 17px Chango,"Baloo 2",sans-serif;-webkit-text-stroke:4px var(--cafe);paint-order:stroke fill;box-shadow:inset 0 2px 0 #ffffff40,0 3px 0 #0003}#shop header .moneda[hidden]{display:none}#shop .moneda svg{width:30px;height:30px}#shop .moneda b{font-weight:400}
