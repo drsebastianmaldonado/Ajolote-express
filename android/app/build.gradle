@@ -1,0 +1,49 @@
+plugins { id 'com.android.application' }
+
+// El número de versión sale solo de js/version.js: cada versión del juego es una versión nueva en la tienda.
+def ver = (rootProject.file('../js/version.js').getText('UTF-8') =~ /const VER = (\d+)/)[0][1] as int
+def clave = new Properties(), archivo = rootProject.file('firma.properties')
+if (archivo.exists()) archivo.withInputStream { clave.load(it) }
+
+// Copia el juego adentro de la app, sin el menú de administrador, y cambia lo que se bajaba de internet por copias locales.
+def juego = tasks.register('juego', Sync) {
+  inputs.property('ver', ver)
+  into layout.buildDirectory.dir('juego')
+  filteringCharset = 'UTF-8'
+  from(rootProject.file('..')) {
+    include 'index.html', 'css/**', 'js/**', 'img/**', 'icons/*.png'
+    exclude 'js/admin.js'
+    into 'juego'
+    filesMatching('index.html') {
+      filter { String l ->
+        if (l.contains('fonts.gstatic.com') || l.contains('rel="manifest"')) return ''
+        if (l.contains('fonts.googleapis.com')) return '<link rel="stylesheet" href="fuentes/fuentes.css">'
+        l.replace('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 'js/three.min.js').replace("location.hostname !== 'localhost'", 'false')
+      }
+    }
+  }
+  from(rootProject.file('extra')) { into 'juego' }
+  doLast {
+    for (f in ['js/three.min.js', 'js/admin.js', 'fuentes/fuentes.css']) if (!new File(destinationDir, 'juego/' + f).exists()) throw new GradleException('Falta ' + f)
+    def h = new File(destinationDir, 'juego/index.html').getText('UTF-8')
+    if (h.contains('cdnjs') || h.contains('googleapis')) throw new GradleException('index.html todavía baja cosas de internet')
+  }
+}
+
+android {
+  namespace 'com.ajoloteexpres.juego'
+  compileSdk 36
+  defaultConfig {
+    applicationId 'com.ajoloteexpres.juego' // no se puede cambiar después de subir la app
+    minSdk 26
+    targetSdk 36
+    versionCode ver
+    versionName "1.$ver"
+  }
+  signingConfigs { if (archivo.exists()) tienda { storeFile rootProject.file(clave.storeFile); storePassword clave.storePassword; keyAlias clave.keyAlias; keyPassword clave.keyPassword } }
+  buildTypes { release { minifyEnabled false; if (archivo.exists()) signingConfig signingConfigs.tienda } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  sourceSets.main.assets.srcDir(layout.buildDirectory.dir('juego'))
+  bundle { language { enableSplit = false } }
+}
+tasks.named('preBuild') { dependsOn juego }

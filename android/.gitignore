@@ -1,0 +1,8 @@
+.gradle/
+build/
+local.properties
+# La clave de firma nunca se sube
+*.jks
+*.p12
+*.keystore
+firma.properties

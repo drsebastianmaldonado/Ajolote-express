@@ -112,6 +112,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const mine = url.origin === location.origin;
+  if (mine && url.pathname.endsWith('/privacidad.html')) return; // es una página aparte
   if (mine && url.pathname.endsWith('/sw.js')) return; // la pregunta por la última versión va siempre al servidor
   const extra = /^(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/.test(url.hostname);
   if (!mine && !extra) return;
