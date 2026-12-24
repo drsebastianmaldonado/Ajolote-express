@@ -109,7 +109,7 @@ const spotted = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; let m = 0; fo
 const FITS = {}, COAT = {}, PACK = {};
 const botHead = (x, y, z) => ell(x, y, z, 0, .3, .01, .468, .345, .392);
 const simple = f => { const d = DETAIL; DETAIL = 1; try { return f(); } finally { DETAIL = d; } };
-function makeLotl(s) { const d = DETAIL; if (s.medallas || s.galaxia) DETAIL = Math.min(1, d); FINE = DETAIL; try { return sculptLotl(s); } finally { FINE = 0; DETAIL = d; } } // Prisma tiene dibujo en todo el cuerpo: con un nivel le alcanza
+function makeLotl(s) { const d = DETAIL; if (s.medallas || s.galaxia || s.liso) DETAIL = Math.min(1, d); FINE = DETAIL; try { return sculptLotl(s); } finally { FINE = 0; DETAIL = d; } } // Prisma tiene dibujo en todo el cuerpo: con un nivel le alcanza
 function sculptLotl(s) {
   const F = FITS[s.fit], coat = COAT[s.coat];
   const root = new T.Group(), body = new T.Group(); root.add(body);
@@ -229,7 +229,7 @@ function sculptLotl(s) {
     a.userData.bend = f; return a;
   });
   const legs = [-1, 1].map(k => {
-    const a = joint(body, [k * .14, .02, 0], b => b.sculpt((x, y, z) => cap(x, y, z, [0, 0, 0], [0, -.15, 0], .118, .086) - (pants ? .012 : 0), (x, y, z) => pants ? mix3(col.c1, dark, .15) : limbPaint(x, y, z), [-.17, -.27, -.17], [.17, .16, .17], .0175));
+    const a = joint(body, [k * .14, .02, 0], b => b.sculpt((x, y, z) => cap(x, y, z, [0, 0, 0], [0, -.15, 0], .118, .086) - (pants ? .012 : 0), (x, y, z) => pants ? mix3(F && F.leg ? C3(F.leg) : col.c1, dark, .15) : limbPaint(x, y, z), [-.17, -.27, -.17], [.17, .16, .17], .0175));
     const f = joint(a, [0, -.15, 0], b => b.sculpt((x, y, z) => { let d = cap(x, y, z, [0, 0, 0], [0, -.12, 0], .086, .072) - (pants && y > -.07 ? .014 : 0); d = fuse(d, ell(x, y, z, 0, -.17, -.045, .088, .052, .125), .05); for (let i = 0; i < 4; i++) { const q = (i - 1.5) * .05; d = fuse(d, cap(x, y, z, [q * .8, -.178, -.11], [q * 1.45, -.188, -.2 + Math.abs(q) * .35], .027, .023), .024); } return Math.max(d, -.222 - y); }, (x, y, z) => pants && y > -.073 ? (y < -.04 ? mix3(col.c1, white, .35) : mix3(col.c1, dark, .15)) : mix3(limbPaint(x, y, z), col.belly, sstep(-.15, -.21, z) * .55), [-.15, -.25, -.26], [.15, .1, .12], .0155));
     a.userData.bend = f; return a;
   });
