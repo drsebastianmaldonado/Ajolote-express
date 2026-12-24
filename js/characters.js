@@ -15,7 +15,7 @@ const AX = new V3(1, 0, 0), AY = new V3(0, 1, 0);
 /* Convierte f(x,y,z) en malla (redes de superficie) y la pinta con paint(x,y,z) -> [r,g,b,brillo] */
 /* Nivel de detalle de la pintura: mientras se arma un ajolote, los triángulos que cruzan un cambio de color se parten en otros más finos */
 let FINE = 0, DETAIL = 2; // DETAIL: 2 para el que se ve de cerca, 1 para los rivales
-Geo.prototype.sculpt = function (f, paint, min, max, h) {
+Geo.prototype.sculpt = function (f, paint, min, max, h, lit = f) { // lit: forma que se usa para la luz, si conviene más lisa que f
   const fine = FINE, brush = h * .42 / (1 << fine);
   const n = [0, 1, 2].map(i => Math.ceil((max[i] - min[i]) / h) + 1), [nx, ny, nz] = n, st = [1, nx, nx * ny], v = new Float32Array(nx * ny * nz), id = new Int32Array(v.length).fill(-1), P = [], N = [], C = [];
   for (let k = 0, i = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let q = 0; q < nx; q++, i++) v[i] = f(min[0] + q * h, min[1] + j * h, min[2] + k * h);
@@ -32,7 +32,7 @@ Geo.prototype.sculpt = function (f, paint, min, max, h) {
     let sx = 0, sy = 0, sz = 0, w = 0;
     for (let a = 0; a < 8; a++) for (const bit of [1, 2, 4]) { const b = a | bit; if (b === a || (m >> a & 1) === (m >> b & 1)) continue; const va = v[i + off[a]], t = va / (va - v[i + off[b]]); sx += (a & 1) + (bit === 1 ? t : 0); sy += (a >> 1 & 1) + (bit === 2 ? t : 0); sz += (a >> 2) + (bit === 4 ? t : 0); w++; }
     let x = min[0] + (q + sx / w) * h, y = min[1] + (j + sy / w) * h, z = min[2] + (k + sz / w) * h, g;
-    for (let r = 0; r < 2; r++) { const d = f(x, y, z); g = [f(x + e, y, z) - f(x - e, y, z), f(x, y + e, z) - f(x, y - e, z), f(x, y, z + e) - f(x, y, z - e)]; const l = Math.hypot(...g) || 1; g = g.map(u => u / l); if (!r) { const s = clamp(d, -h * .6, h * .6); x -= g[0] * s; y -= g[1] * s; z -= g[2] * s; } }
+    for (let r = 0; r < 2; r++) { const d = f(x, y, z); const F = r ? lit : f; g = [F(x + e, y, z) - F(x - e, y, z), F(x, y + e, z) - F(x, y - e, z), F(x, y, z + e) - F(x, y, z - e)]; const l = Math.hypot(...g) || 1; g = g.map(u => u / l); if (!r) { const s = clamp(d, -h * .6, h * .6); x -= g[0] * s; y -= g[1] * s; z -= g[2] * s; } }
     id[i] = P.length; P.push([x, y, z]); N.push(g); C.push(soft(x, y, z, g));
   }
   const base = this.p.length / 3; let tris = []; const put = a => { for (const i of a) tris.push(i); };
@@ -42,14 +42,23 @@ Geo.prototype.sculpt = function (f, paint, min, max, h) {
       const c = [id[i - sb - sc], id[i - sc], id[i], id[i - sb]]; if (c.includes(-1)) continue;
       put(A ? [c[0], c[1], c[2], c[0], c[2], c[3]] : [c[0], c[2], c[1], c[0], c[3], c[2]]);
     } }
+  // cada punto nuevo se apoya en la forma real y toma su propia inclinación
+  const settle = (p, g) => { const r = h * .25, d = clamp(f(p[0], p[1], p[2]), -h * .3, h * .3), [x, y, z] = p = p.map((u, i) => u - g[i] * d), q = [lit(x + r, y, z) - lit(x - r, y, z), lit(x, y + r, z) - lit(x, y - r, z), lit(x, y, z + r) - lit(x, y, z - r)], l = Math.hypot(...q); return [p, l > r * .2 ? q.map(u => u / l) : g]; };
+  tris = refine(P, N, C, tris, fine, soft, paint, settle);
+  for (const i of tris) this.i.push(base + i);
+  P.forEach((p, i) => { const c = C[i]; this.p.push(p[0], p[1], p[2]); this.n.push(N[i][0], N[i][1], N[i][2]); this.c.push(c[0], c[1], c[2]); this.g.push(c[3] || 0); });
+  return this;
+};
+/* Parte los triángulos que cruzan un cambio de color; settle(punto, normal) acomoda cada punto nuevo sobre la superficie */
+function refine(P, N, C, tris, fine, soft, paint, settle) {
   const far = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) + Math.abs(a[3] - b[3]) * .5;
-  for (let l = 0; l < fine; l++) { // cada lado se decide una sola vez, así los triángulos vecinos siempre encajan
+  for (let l = 0; l < fine && tris.length < 110000; l++) { // cada lado se decide una sola vez, así los triángulos vecinos siempre encajan
     const seen = new Map(), out = [], total = P.length;
     const cut = (a, b) => {
       const key = a < b ? a * total + b : b * total + a; let m = seen.get(key); if (m !== undefined) return m; m = -1;
       const p = P[a], q = P[b], c = C[a], d = C[b], diff = far(c, d);
       if (diff > .07 || !l) { const x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2, z = (p[2] + q[2]) / 2; let g = [N[a][0] + N[b][0], N[a][1] + N[b][1], N[a][2] + N[b][2]]; const s = Math.hypot(...g) || 1; g = g.map(u => u / s);
-        const e = diff > .07 ? soft(x, y, z, g) : [...paint(x, y, z, g), 0].slice(0, 4); if (diff > .07 || far(e, c.map((u, i) => (u + d[i]) / 2)) > .07) { m = P.length; P.push([x, y, z]); N.push(g); C.push(e); } }
+        const e = diff > .07 ? soft(x, y, z, g) : [...paint(x, y, z, g), 0].slice(0, 4); if (diff > .07 || far(e, c.map((u, i) => (u + d[i]) / 2)) > .07) { m = P.length; const [w, o] = settle([x, y, z], g); P.push(w); N.push(o); C.push(e); } }
       seen.set(key, m); return m;
     };
     for (let i = 0; i < tris.length; i += 3) {
@@ -61,10 +70,8 @@ Geo.prototype.sculpt = function (f, paint, min, max, h) {
     }
     tris = out;
   }
-  for (const i of tris) this.i.push(base + i);
-  P.forEach((p, i) => { const c = C[i]; this.p.push(p[0], p[1], p[2]); this.n.push(N[i][0], N[i][1], N[i][2]); this.c.push(c[0], c[1], c[2]); this.g.push(c[3] || 0); });
-  return this;
-};
+  return tris;
+}
 /* Tubo curvo que se afina, con degradado de color de la base a la punta */
 Geo.prototype.tube = function (pts, r0, r1, c0, c1, { seg = 8, rad = 7, glow0 = 0, glow1 = 0, flat = 1, bulge = 0 } = {}) {
   const curve = new T.CatmullRomCurve3(pts.map(p => new V3(...p))), g = new T.TubeGeometry(curve, seg, 1, rad), A = g.attributes.position, B = g.attributes.normal, ix = g.index.array, a = C3(c0), b = C3(c1), ps = [];
@@ -76,8 +83,11 @@ Geo.prototype.tube = function (pts, r0, r1, c0, c1, { seg = 8, rad = 7, glow0 = 
 /* Esfera pintada por posición local, para ojos nítidos */
 Geo.prototype.orb = function (pos, s, r, paint, n = 34) {
   const g = new T.SphereGeometry(1, n, n * .7 | 0), base = this.p.length / 3, A = g.attributes.position, m = new T.Matrix4().compose(new V3(...pos), new T.Quaternion().setFromEuler(new T.Euler(...r)), new V3(...s)), nm = new T.Matrix3().getNormalMatrix(m), v = new V3();
-  for (const i of g.index.array) this.i.push(base + i);
-  for (let i = 0; i < A.count; i++) { const x = A.getX(i), y = A.getY(i), z = A.getZ(i), c = paint(x, y, z); v.set(x, y, z).applyMatrix4(m); this.p.push(v.x, v.y, v.z); v.set(x, y, z).applyMatrix3(nm).normalize(); this.n.push(v.x, v.y, v.z); this.c.push(c[0], c[1], c[2]); this.g.push(c[3] || 0); }
+  const P = [], C = [], fine = FINE && n > 30 ? FINE + 1 : 0, k = .004; for (let i = 0; i < A.count; i++) { const x = A.getX(i), y = A.getY(i), z = A.getZ(i); P.push([x, y, z]); C.push([...paint(x, y, z), 0].slice(0, 4)); }
+  // en los bordes el color se promedia en un radio mínimo, para que la curva salga limpia
+  const soft = (x, y, z) => { const s = [0, 0, 0, 0]; for (const [a, b] of [[0, 0], [k, 0], [-k, 0], [0, k], [0, -k]]) { const c = paint(x + a, y + b, z); for (let i = 0; i < 4; i++) s[i] += (c[i] || 0) / 5; } return s; };
+  for (const i of refine(P, P.slice(), C, Array.from(g.index.array), fine, soft, paint, (p, g) => [g, g])) this.i.push(base + i);
+  for (let i = 0; i < P.length; i++) { const [x, y, z] = P[i], c = C[i]; v.set(x, y, z).applyMatrix4(m); this.p.push(v.x, v.y, v.z); v.set(x, y, z).applyMatrix3(nm).normalize(); this.n.push(v.x, v.y, v.z); this.c.push(c[0], c[1], c[2]); this.g.push(c[3] || 0); }
   return this;
 };
 const SKIN = makeMat('skin', false, 22, { specular: 0x1d1a1a, skin: true }), EYE = makeMat('eye', false, 160, { specular: 0x9a9a9a });
@@ -99,7 +109,7 @@ const spotted = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; let m = 0; fo
 const FITS = {}, COAT = {}, PACK = {};
 const botHead = (x, y, z) => ell(x, y, z, 0, .3, .01, .468, .345, .392);
 const simple = f => { const d = DETAIL; DETAIL = 1; try { return f(); } finally { DETAIL = d; } };
-function makeLotl(s) { FINE = DETAIL; try { return sculptLotl(s); } finally { FINE = 0; } }
+function makeLotl(s) { const d = DETAIL; if (s.medallas) DETAIL = Math.min(1, d); FINE = DETAIL; try { return sculptLotl(s); } finally { FINE = 0; DETAIL = d; } } // Prisma tiene dibujo en todo el cuerpo: con un nivel le alcanza
 function sculptLotl(s) {
   const F = FITS[s.fit], coat = COAT[s.coat];
   const root = new T.Group(), body = new T.Group(); root.add(body);
@@ -121,6 +131,7 @@ function sculptLotl(s) {
   // grosor de la ropa y de la correa, con el borde en rampa para que el relieve no salga dentado
   const R = .013, NEAR = [[0, 0, 0], [R, 0, 0], [-R, 0, 0], [0, R, 0], [0, -R, 0], [0, 0, R], [0, 0, -R]];
   const torsoF = (x, y, z) => { const o = trunk(x, y, z); if (Math.abs(o) > .065) return o; let t = 0; for (const n of NEAR) if (wears(x + n[0], y + n[1], z + n[2])) t += .02 / 7; return o - Math.max(t, .036 * sstep(.018, -.012, strap(x, y, z))); };
+  const torsoL = (x, y, z) => trunk(x, y, z) - .036 * sstep(.018, -.012, strap(x, y, z));
   const cloth = (x, y, z) => {
     const ax = Math.abs(x), fr = z < 0, a = Math.atan2(x, -z), dot = (px, py, r) => fr && Math.hypot(x - px, y - py) < r; if (F) return F.cloth(x, y, z, col, ax, fr);
     switch (s.fit) {
@@ -136,7 +147,7 @@ function sculptLotl(s) {
       if (strap(x, y, z) < .004) return mix3(col.bag, white, .1 * sstep(.03, 0, Math.abs(x * .64 + (y - .3) * .77)));
       if (wears(x, y, z)) return cloth(x, y, z);
       const sk = mix3(col.skin, col.back, sstep(-.05, .22, z) * .8); const sb = mix3(sk, col.belly, sstep(.17, .11, Math.hypot(x, (y - .2) * .75)) * sstep(.02, -.1, z)); return coat ? coat('body', x, y, z, sb, col) : sb;
-    }, [-.42, -.14, -.38], [.42, .72, .46], .0145);
+    }, [-.42, -.14, -.38], [.42, .72, .46], .0145, torsoL);
     // bufanda con pliegues
     b.sculpt((x, y, z) => { const a = Math.atan2(x, z), r = Math.hypot(x, z * 1.05), yy = y - .535 + Math.cos(a) * .02; return (Math.hypot(r - .2, yy * .82) - .068 - Math.sin(a * 7 + yy * 26) * .008) * .8; }, (x, y, z) => mix3(mix3(col.scarf, dark, .28), col.scarf, sstep(.46, .57, y + Math.sin(Math.atan2(x, z) * 7 + (y - .535) * 26) * .025)), [-.32, .42, -.32], [.32, .65, .32], .02);
     if (PACK[s.pack]) { PACK[s.pack](b, s); return; }
@@ -193,7 +204,7 @@ function sculptLotl(s) {
       // párpado superior inclinado hacia la nariz y párpado inferior fino
       const edge = x => EYY + .022 + (k * x - EX) * .34, low = x => EYY - .05 + (k * x - EX) * .12;
       b.sculpt((x, y, z) => { const dx = x - k * EX, dz = z - EZ, e = ell(cs * dx - sn * dz, y - EYY, sn * dx + cs * dz, 0, 0, 0, .106, .095, .085); return Math.max(e, Math.min(edge(x) - y, y - low(x))); },
-        (x, y, z) => y < EYY ? mix3(col.skin, col.back, .35) : y < edge(x) + .012 ? mix3(col.back, dark, .7) : mix3(col.skin, col.back, .55), [k * EX - .13, EYY - .12, EZ - .11], [k * EX + .13, EYY + .12, EZ + .11], .0095);
+        (x, y, z) => y < EYY ? mix3(col.skin, col.back, .35) : y < edge(x) + .012 ? mix3(col.back, dark, .7) : mix3(col.skin, col.back, .55), [k * EX - .13, EYY - .12, EZ - .11], [k * EX + .13, EYY + .12, EZ + .11], .0065);
     }
   });
 
