@@ -682,12 +682,18 @@ let last = 0;
 const Quality = {
   max: ratio, i: 0, list: [], mid: 0, base: 0, times: [], sum: 0, wait: 4, good: 0, tries: 0, up: false, locked: false, capped: false,
   init(phone = matchMedia('(pointer: coarse)').matches) {
-    const m = this.max, a = Math.min(m, 1.6); this.list = [[m, 1, 1], ...(a < m ? [[a, 1, 1]] : []), [a, 0, 1], [a, 0, 0]]; this.mid = this.list.length - 1;
-    for (const r of phone ? [1.4, 1.2] : [1.3, 1.1, .85]) if (r < a) this.list.push([r, 0, 0]);
+    const m = this.max, a = Math.min(m, phone ? 1.6 : 1.25); this.list = [[m, 1, 1, 4], [m, 1, 1, 2], ...(a < m ? [[a, 1, 1, 2]] : []), [a, 0, 0, 2]]; this.mid = this.list.length - 1;
+    for (const r of phone ? [1.4, 1.2] : [1.05, .85]) if (r < a) this.list.push([r, 0, 0, 2]);
   },
   set(i) {
-    const [r, glow, shade] = this.list[this.i = i]; this.times = []; this.sum = 0; this.wait = .5; this.good = 0; const on = !!glow && renderer.capabilities.isWebGL2; key.castShadow = !!shade;
-    if (Post.on && !on) Post.off(); const back = on && !Post.on; if (back) Post.on = true; if (back || r !== ratio) { ratio = r; refit(); }
+    const [r, glow, shade, aa] = this.list[this.i = i]; this.times = []; this.sum = 0; this.wait = .5; this.good = 0; Post.on = !!glow && Post.ok; this.shade(!!shade); if (r !== ratio || aa !== Post.aa) { ratio = r; Post.aa = aa; refit(); } try { localStorage.setItem('ajolote-calidad', i); } catch (e) { /* sin almacenamiento */ }
+  },
+  /* Empieza con la calidad que le sirvió la última vez, para no ir lento al abrir */
+  recall() { let i = 0; try { i = +localStorage.getItem('ajolote-calidad') || 0; } catch (e) { /* sin almacenamiento */ } if (i > 0 && i < this.list.length) { this.set(i); this.wait = 4; } },
+  /* Sin sombras: se deja de calcular el mapa y queda en blanco. Apagar la luz obligaría a preparar otra vez todos los materiales, y eso congela el juego */
+  shade(on) {
+    const M = renderer.shadowMap; if (M.autoUpdate === on) return; M.autoUpdate = on; if (on || !key.shadow.map) return;
+    const c = renderer.getClearColor(new T.Color()), a = renderer.getClearAlpha(); renderer.setClearColor(0xffffff, 1); renderer.setRenderTarget(key.shadow.map); renderer.clear(); renderer.setRenderTarget(null); renderer.setClearColor(c, a);
   },
   tick(real) {
     if (this.locked || G.state === 'pause') return; if (this.wait > 0) { this.wait -= real; return; }
@@ -695,7 +701,7 @@ const Quality = {
     const s = this.times.sort((a, b) => a - b).slice(0, Math.floor(n * .85)), m = s.reduce((a, b) => a + b, 0) / s.length, end = this.list.length - 1, is30 = v => Math.abs(v - 1 / 30) < .0015; this.times = []; this.sum = 0;
     if (this.capped) { this.locked = true; if (!is30(m)) this.set(end); return; } // no era un límite de 30: se queda en lo más liviano
     if (m > .0215) {
-      if (this.i === 0) this.base = m; if (this.up) { this.up = false; this.tries++; } this.good = 0;
+      if (this.i === 0 || !this.base) this.base = m; if (this.up) { this.up = false; this.tries++; } this.good = 0;
       if (this.i >= this.mid && is30(m) && is30(this.base)) { this.capped = true; this.set(0); }
       else if (this.i < this.mid) this.set(Math.min(this.mid, this.i + (m > .04 ? 2 : 1)));
       else if (this.i < end && m > .025) this.set(Math.min(end, this.i + (m > .04 ? 2 : 1)));
@@ -721,7 +727,7 @@ function boot() {
   for (const k in SCN) { if (!k.startsWith('cerro')) warm.push('s:' + k); warm.push('l:' + k); }
   ZONES.forEach((_, i) => warm.push('bank:' + i, 'bankl:' + i));
   for (let v = 0; v < BOATS; v++) { LEN.forEach(l => warm.push(`barge:${l}:${v}`)); [9, 14].forEach(l => warm.push(`barge:${l}:${v}:m`)); if (v < 4) warm.push('ramp:' + v); }
-  const ms = warm.map(k => Pool.get(k)); draw(.016, 0); ms.forEach(m => Pool.put(m));
+  const ms = warm.map(k => Pool.get(k)); draw(.016, 0); Fluid.warm(); ms.forEach(m => Pool.put(m)); Quality.recall();
   show('menu'); document.body.classList.add('ready'); Upright.check(); requestAnimationFrame(frame); Online.invite();
 }
 boot();

@@ -108,7 +108,7 @@ const makeMat = (name, textured, shininess, o = {}) => bendy(new T.MeshPhongMate
   s.fragmentShader = 'uniform float uGlow;\nuniform vec3 uRim;\nuniform float uSea, seaT, seaD, uCave, uLava, uSand, uNeon, uSpace;\nvarying float vGlow;\nvarying float vRim;\nvarying vec3 vP;\nvarying vec3 vW;\n' + CAUS + ENVL + (o.head || '') + (textured ? NOISE : '') + s.fragmentShader
     .replace('#include <color_fragment>', '#include <color_fragment>\n' + (textured ? `
       float fd = 1.0 - smoothstep(18.0, 70.0, length(vViewPosition));
-      float tx = n3(vP * vec3(5.0, 14.0, 5.0)) * 0.5 * fd + n3(vP * vec3(1.3, 2.2, 1.3)) * 0.5 + 0.25 * (1.0 - fd);
+      float tx = 0.0; if (fd > 0.0) tx = n3(vP * vec3(5.0, 14.0, 5.0)) * 0.5 * fd; tx += n3(vP * vec3(1.3, 2.2, 1.3)) * 0.5 + 0.25 * (1.0 - fd);
       diffuseColor.rgb *= 0.8 + 0.4 * tx;` : ''))
     .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor * vGlow * uGlow + uRim * vRim * 0.24; if (uSea > 0.0) totalEmissiveRadiance += diffuseColor.rgb * vec3(0.7, 1.0, 0.9) * caus(vec2(vW.x, vW.z - seaD) * 0.8 + vW.y * 0.3, seaT) * smoothstep(-0.25, 0.7, normal.y) * uSea;' + envMat(textured) + (o.skin ? 'totalEmissiveRadiance += vColor * (0.025 + vRim * 0.34);' : '') + (o.extra || ''));
 });
@@ -206,7 +206,8 @@ for (const k in PALS) {
 
 /* ---------- Escena ---------- */
 const canvas = document.getElementById('lienzo');
-const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+// con WebGL 2 los bordes se suavizan en el acabado final (post.js); hacerlo también aquí sería pagarlo dos veces
+const renderer = new T.WebGLRenderer({ canvas, antialias: typeof WebGL2RenderingContext === 'undefined', powerPreference: 'high-performance' });
 renderer.outputEncoding = T.sRGBEncoding;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -234,7 +235,7 @@ const skyU = {
   uInv: { value: new T.Matrix4() }, uCam: { value: new T.Matrix4() }
 };
 const sky = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
-  uniforms: skyU, depthTest: false, depthWrite: false,
+  uniforms: skyU, depthWrite: false, // se pinta al final y solo donde no hay nada delante
   vertexShader: `uniform mat4 uInv, uCam; varying vec3 vD;
     void main(){ gl_Position = vec4(position.xy, 1.0, 1.0); vec4 v = uInv * vec4(position.xy, 1.0, 1.0); vD = mat3(uCam) * (v.xyz / v.w); }`,
   fragmentShader: `uniform vec3 uTop, uMid, uHor, uSunC, uMount, uDisc, uEcl; uniform float uNight, uTime, uCave, uLava, uErupt, uSand, uNeon, uSpace; varying vec3 vD;
@@ -305,7 +306,7 @@ const sky = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
       #include <encodings_fragment>
     }`
 }));
-sky.frustumCulled = false; sky.renderOrder = -10;
+sky.frustumCulled = false; sky.renderOrder = 10;
 scene.add(sky);
 
 /* ---------- Agua ---------- */
@@ -364,7 +365,8 @@ const waterMat = bendy(new T.MeshPhongMaterial({ color: 0xffffff, specular: 0, s
       diffuseColor.rgb = wc;`).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += wGlint;');
 });
 const water = new T.Mesh(new T.PlaneGeometry(120, 280, 24, 90).rotateX(-Math.PI / 2), waterMat);
-water.position.z = -35; water.receiveShadow = true; water.frustumCulled = false;
+water.position.z = -35; water.renderOrder = 5; // después de lo que la tapa, y antes del cielo
+water.receiveShadow = true; water.frustumCulled = false;
 scene.add(water);
 
 /* Mezcla dos paletas y la aplica a luces, niebla, cielo y agua */
